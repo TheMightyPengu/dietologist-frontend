@@ -6,3 +6,5 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
 
 # Environment
 NEXT_PUBLIC_ENV=developmentz
+
+NEXT_PUBLIC_GOOGLE_BOOKING_URL=https://calendar.google.com/calendar/appointments/schedules/AcZssZ0qzTKYOLqKkIhZeG86XvSmN1j7YZrm_4V_nZJT_c0-AX5uYZPUjeUIsop5xOWNfG-VKoklsoJS?gv=true

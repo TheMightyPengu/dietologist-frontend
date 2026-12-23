@@ -11,7 +11,6 @@ import { ProvidedServicesApi } from '@/api/ProvidedServicesController';
 import { RecipesApi } from '@/api/RecipesController';
 import { ResumesApi } from '@/api/ResumeController';
 import { SocialMediaLinksApi } from '@/api/SocialMediaLinksController';
-import { AppointmentsApi } from '@/api/AppointmentsController';
 
 type SmokeResult = {
   name: string;
@@ -93,11 +92,6 @@ export default function ApiSmoke() {
       out.push(
         await testListAndMaybeGet('SocialMediaLinks', () => SocialMediaLinksApi.list(), (id) =>
           SocialMediaLinksApi.get(String(id))
-        )
-      );
-      out.push(
-        await testListAndMaybeGet('Appointments', () => AppointmentsApi.list(), (id) =>
-          AppointmentsApi.get(Number(id))
         )
       );
       out.push(

@@ -45,10 +45,13 @@ export function usePageHeader(
          * - the backend is temporarily unavailable;
          * - the request fails for another reason.
          */
-        console.error(
-          `Failed to load page header "${pageKey}":`,
-          error,
-        );
+        // Headers are created on the first dashboard save.
+        if ((error as { status?: number } | null)?.status !== 404) {
+          console.error(
+            `Failed to load page header "${pageKey}":`,
+            error,
+          );
+        }
 
         if (active) {
           setPageHeader(fallback);
