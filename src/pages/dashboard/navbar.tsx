@@ -1,7 +1,9 @@
+import { useRef } from "react";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { NavbarApi, type NavbarGetDto } from "@/api/NavbarController";
 import { toMediaUrl, type ApiFieldErrors } from "@/api/_axios-client";
 import FormFieldError from "@/components/admin/FormFieldError";
@@ -13,11 +15,11 @@ import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
   addValidationError,
   errorInputClass,
+  checkPair,
   validateImageFile,
 } from "@/lib/form-validation";
-import { WebsiteThemeApi } from "@/api/WebsiteThemeController";
+import { useWebsiteTheme } from "@/components/WebsiteThemeProvider";
 import {
-  applyTheme,
   DEFAULT_MAIN_THEME,
   generateWebsiteTheme,
   getMainThemeColors,
@@ -26,7 +28,7 @@ import {
 } from "@/lib/Websitetheme";
 
 const FALLBACK_NAVBAR: NavbarGetDto = {
-  id: 1,
+  id: 0,
   title: "Dietitian",
   imageUrl: "/logo.svg",
 };
@@ -84,7 +86,7 @@ function ThemeColorField({
           type="color"
           value={pickerValue}
           onChange={(event) => onChange(event.target.value.toUpperCase())}
-          className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] p-1"
+          className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] p-1"
         />
 
         <input
@@ -94,7 +96,7 @@ function ThemeColorField({
           onChange={(event) => onChange(event.target.value.toUpperCase())}
           className={errorInputClass(
             hasError,
-            "min-w-0 flex-1 rounded-xl border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-2.5 font-mono text-sm uppercase outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.18)]",
+            "min-w-0 flex-1 rounded-xl border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-2.5 font-mono text-sm uppercase outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.18)]",
           )}
           placeholder="#698556"
         />
@@ -107,6 +109,7 @@ function ThemeColorField({
 
 export default function DashboardNavbar() {
   // Navbar state
+  const en = useRouter().locale === "en";
   const [navbar, setNavbar] = useState<NavbarGetDto | null>(null);
 
   const [title, setTitle] = useState("");
@@ -120,32 +123,31 @@ export default function DashboardNavbar() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const navbarForm = useFormErrors();
+  const navbarForm = useFormErrors(true);
 
-  // Only four colors are editable.
-  const [mainTheme, setMainTheme] =
-    useState<MainThemeColors>(DEFAULT_MAIN_THEME);
-
-  const [savedMainTheme, setSavedMainTheme] =
-    useState<MainThemeColors>(DEFAULT_MAIN_THEME);
-
-  const [themeLoading, setThemeLoading] = useState(true);
+  const { theme, loadFailed, refresh, save } = useWebsiteTheme();
+  const [draft, setDraft] = useState<{ colors: MainThemeColors; revision: number } | null>(null);
   const [themeSaving, setThemeSaving] = useState(false);
   const [themeSaved, setThemeSaved] = useState(false);
   const themeForm = useFormErrors();
+  const mainTheme = draft?.colors ?? (theme ? getMainThemeColors(theme) : DEFAULT_MAIN_THEME);
+  const generatedTheme = !draft && theme ? theme : generateWebsiteTheme(mainTheme);
 
-  // Generates the full 15-field object required by the backend.
-  const generatedTheme = useMemo(
-    () => generateWebsiteTheme(mainTheme),
-    [mainTheme],
-  );
-
+  const loadVersion = useRef(0);
   async function loadNavbar(): Promise<void> {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
       navbarForm.clearAllErrors();
 
-      const data = await NavbarApi.getSingle();
+      const [data] = await NavbarApi.list();
+      if (version !== loadVersion.current) return;
+      if (!data) {
+        navbarForm.showGeneralError(
+          en ? "No navigation record is available." : "Δεν βρέθηκε μενού.",
+          en ? "Navigation unavailable" : "Το μενού δεν είναι διαθέσιμο",
+        );
+      }
       const current = data ?? FALLBACK_NAVBAR;
 
       setNavbar(current);
@@ -154,44 +156,16 @@ export default function DashboardNavbar() {
       setLocalizedDirty(false);
       setImagePreview(current.imageUrl || "");
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       navbarForm.applyApiError(error, "Δεν ήταν δυνατή η φόρτωση του navbar.");
     } finally {
-      setLoading(false);
-    }
-  }
-
-  async function loadTheme(): Promise<void> {
-    try {
-      setThemeLoading(true);
-      themeForm.clearAllErrors();
-
-      const data = await WebsiteThemeApi.get();
-      const loadedMainColors = getMainThemeColors(data);
-
-      const completeTheme = generateWebsiteTheme(loadedMainColors);
-
-      setMainTheme(loadedMainColors);
-      setSavedMainTheme(loadedMainColors);
-      applyTheme(completeTheme);
-    } catch (error: unknown) {
-      console.error("Theme loading failed:", error);
-
-      setMainTheme(DEFAULT_MAIN_THEME);
-      setSavedMainTheme(DEFAULT_MAIN_THEME);
-
-      applyTheme(generateWebsiteTheme(DEFAULT_MAIN_THEME));
-
-      themeForm.applyApiError(error, "Δεν ήταν δυνατή η φόρτωση των χρωμάτων.");
-    } finally {
-      setThemeLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void loadNavbar();
-    void loadTheme();
   }, []);
 
   useEffect(() => {
@@ -219,8 +193,10 @@ export default function DashboardNavbar() {
   }, [themeSaved]);
 
   async function performNavbarSave(): Promise<void> {
+    if (saving || loading) return;
     const errors: ApiFieldErrors = {};
 
+    checkPair(errors, "title", title, titleEn, 255, false);
     validateImageFile(imageFile, "imageFile", errors);
 
     if (!navbarForm.applyFrontendErrors(errors)) {
@@ -229,7 +205,8 @@ export default function DashboardNavbar() {
 
     if (!navbar?.id) {
       navbarForm.showGeneralError(
-        "Δεν υπάρχει εγγραφή Navbar στη βάση. Δημιούργησε πρώτα μία εγγραφή.",
+        en ? "No navigation record is available. Reload the page before editing." : "Δεν βρέθηκε μενού. Ανανεώστε τη σελίδα πριν την επεξεργασία.",
+        en ? "Navigation unavailable" : "Το μενού δεν είναι διαθέσιμο",
       );
 
       return;
@@ -239,34 +216,22 @@ export default function DashboardNavbar() {
       setSaving(true);
       setSaved(false);
 
-      await NavbarApi.update(navbar.id, {
+      const fresh = await NavbarApi.update(navbar.id, {
         title: title.trim(),
         titleEn: titleEn.trim(),
         imageFile: imageFile ?? undefined,
       });
 
-      const fresh = await NavbarApi.getSingle();
-
-      if (fresh) {
-        setNavbar(fresh);
-        setTitle(fresh.title || "");
-        setTitleEn(fresh.titleEn || "");
-        setImageFile(null);
-        setImagePreview(fresh.imageUrl || "");
-      } else {
-        setNavbar({
-          id: navbar.id,
-          title: title.trim(),
-          titleEn: titleEn.trim(),
-          imageUrl: imagePreview,
-        });
-      }
+      setNavbar(fresh);
+      setTitle(fresh.title || "");
+      setTitleEn(fresh.titleEn || "");
+      setImageFile(null);
+      setImagePreview(fresh.imageUrl || "");
 
       navbarForm.clearAllErrors();
       setSaved(true);
       setLocalizedDirty(false);
     } catch (error: unknown) {
-      console.error(error);
 
       navbarForm.applyApiError(
         error,
@@ -289,21 +254,11 @@ export default function DashboardNavbar() {
     setThemeSaved(false);
     themeForm.clearFieldError(field);
 
-    setMainTheme((currentTheme) => {
-      const updatedMainTheme = {
-        ...currentTheme,
-        [field]: value,
-      };
-
-      const allValuesAreValid =
-        Object.values(updatedMainTheme).every(isValidHexColor);
-
-      if (allValuesAreValid) {
-        applyTheme(generateWebsiteTheme(updatedMainTheme));
-      }
-
-      return updatedMainTheme;
-    });
+    if (!theme) return;
+    setDraft(current => ({
+      revision: current?.revision ?? theme.revision,
+      colors: { ...(current?.colors ?? getMainThemeColors(theme)), [field]: value },
+    }));
   }
 
   async function handleThemeSave(
@@ -311,6 +266,7 @@ export default function DashboardNavbar() {
   ): Promise<void> {
     event.preventDefault();
 
+    if (!theme || themeSaving) return;
     const errors = validateTheme(mainTheme);
 
     if (!themeForm.applyFrontendErrors(errors)) {
@@ -321,46 +277,36 @@ export default function DashboardNavbar() {
       setThemeSaving(true);
       setThemeSaved(false);
 
-      const completeTheme = generateWebsiteTheme(mainTheme);
-
-      const response = await WebsiteThemeApi.update(completeTheme);
-
-      const savedColors = getMainThemeColors(response);
-
-      const savedCompleteTheme = generateWebsiteTheme(savedColors);
-
-      setMainTheme(savedColors);
-      setSavedMainTheme(savedColors);
-      applyTheme(savedCompleteTheme);
-
+      await save({
+        ...generatedTheme,
+        revision: draft?.revision ?? theme.revision,
+      });
+      setDraft(null);
       themeForm.clearAllErrors();
       setThemeSaved(true);
     } catch (error: unknown) {
-      console.error("Theme saving failed:", error);
-
-      themeForm.applyApiError(
-        error,
-        "Δεν ήταν δυνατή η αποθήκευση των χρωμάτων.",
-      );
+      const failure = themeForm.applyApiError(error);
+      if (failure.status === 409) {
+        themeForm.showGeneralError(
+          en ? "The colours changed in another tab. Copy your edits, then cancel to see the latest colours."
+            : "Τα χρώματα άλλαξαν σε άλλη καρτέλα. Αντιγράψτε τις αλλαγές σας και πατήστε ακύρωση για να δείτε τα τελευταία χρώματα.",
+          en ? "Colours changed" : "Τα χρώματα άλλαξαν",
+        );
+      }
     } finally {
       setThemeSaving(false);
     }
   }
 
   function handleThemeCancel(): void {
-    setMainTheme(savedMainTheme);
-
-    applyTheme(generateWebsiteTheme(savedMainTheme));
-
+    setDraft(null);
     setThemeSaved(false);
     themeForm.clearAllErrors();
   }
 
   function handleThemeReset(): void {
-    setMainTheme(DEFAULT_MAIN_THEME);
-
-    applyTheme(generateWebsiteTheme(DEFAULT_MAIN_THEME));
-
+    if (!theme) return;
+    setDraft({ colors: DEFAULT_MAIN_THEME, revision: theme.revision });
     setThemeSaved(false);
     themeForm.clearAllErrors();
   }
@@ -390,14 +336,14 @@ export default function DashboardNavbar() {
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-2 text-sm font-medium text-[rgb(var(--ink))] transition hover:border-[rgb(var(--primary))]"
+              className="rounded-full border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-2 text-sm font-medium text-[rgb(var(--ink))] transition hover:border-[rgb(var(--primary))]"
             >
               Προβολή σελίδας
             </Link>
           </div>
 
           {/* Navbar settings */}
-          <section className="rounded-2xl border border-[rgba(var(--border),0.8)] bg-[rgba(var(--surface),0.88)] p-6 shadow-sm backdrop-blur-sm md:p-8">
+          <section className="rounded-2xl border border-[rgb(var(--border)/0.8)] bg-[rgb(var(--surface)/0.88)] p-6 shadow-sm backdrop-blur-sm md:p-8">
             <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--ink))] md:text-3xl">
               Διαχείριση Navbar
             </h1>
@@ -409,13 +355,13 @@ export default function DashboardNavbar() {
 
             {loading ? (
               <div className="mt-8 space-y-4 animate-pulse">
-                <div className="h-11 rounded-xl bg-[rgba(var(--primary),0.12)]" />
-                <div className="h-11 rounded-xl bg-[rgba(var(--primary),0.12)]" />
-                <div className="h-24 rounded-2xl bg-[rgba(var(--primary),0.12)]" />
+                <div className="h-11 rounded-xl bg-[rgb(var(--primary)/0.12)]" />
+                <div className="h-11 rounded-xl bg-[rgb(var(--primary)/0.12)]" />
+                <div className="h-24 rounded-2xl bg-[rgb(var(--primary)/0.12)]" />
               </div>
             ) : (
-              <form onSubmit={handleNavbarSave} className="mt-8 space-y-6">
-                <ContentLanguageSwitch value={language} onChange={setLanguage} />
+              <form data-admin-editor={saveGuard.editorId} inert={saving || !navbar?.id} onSubmit={handleNavbarSave} className="mt-8 space-y-6">
+                <ContentLanguageSwitch errors={navbarForm.fieldErrors} value={language} onChange={setLanguage} />
                 {language === "el" ? <div data-bilingual-form tabIndex={-1}>
                   <label
                     htmlFor="navbar-title"
@@ -434,10 +380,11 @@ export default function DashboardNavbar() {
                     }}
                     className={errorInputClass(
                       Boolean(navbarForm.fieldErrors.title),
-                      "w-full rounded-xl border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-3 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.18)]",
+                      "w-full rounded-xl border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-3 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.18)]",
                     )}
                     placeholder="π.χ. Διαιτολογικό Κέντρο"
                   />
+                  <small className="block text-right text-slate-500">{(title ?? "").length} / 255</small>
 
                   <FormFieldError errors={navbarForm.fieldErrors.title} />
                 </div> : <div data-bilingual-form tabIndex={-1}>
@@ -457,9 +404,10 @@ export default function DashboardNavbar() {
                     }}
                     className={errorInputClass(
                       Boolean(navbarForm.fieldErrors.titleEn),
-                      "w-full rounded-xl border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-3 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.18)]",
+                      "w-full rounded-xl border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-3 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.18)]",
                     )}
                   />
+                  <small className="block text-right text-slate-500">{(titleEn ?? "").length} / 255</small>
                   <FormFieldError errors={navbarForm.fieldErrors.titleEn} />
                 </div>}
 
@@ -494,7 +442,7 @@ export default function DashboardNavbar() {
                         navbarForm.fieldErrors.imageFile ||
                         navbarForm.fieldErrors.imageAssetId,
                       ),
-                      "w-full rounded-xl border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-2.5 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.18)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgba(var(--primary),0.1)] file:px-3 file:py-1 file:text-sm file:font-medium file:text-[rgb(var(--primary))]",
+                      "w-full rounded-xl border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-2.5 text-sm outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.18)] file:mr-3 file:rounded-lg file:border-0 file:bg-[rgb(var(--primary)/0.1)] file:px-3 file:py-1 file:text-sm file:font-medium file:text-[rgb(var(--primary))]",
                     )}
                   />
 
@@ -506,13 +454,13 @@ export default function DashboardNavbar() {
                   />
                 </div>
 
-                <div className="rounded-2xl border border-[rgba(var(--border),0.9)] bg-[rgba(var(--surface-soft),0.7)] p-5">
+                <div className="rounded-2xl border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface-soft)/0.7)] p-5">
                   <p className="mb-4 text-sm font-medium text-[rgb(var(--ink))]">
                     Προεπισκόπηση Navbar
                   </p>
 
-                  <div className="flex items-center gap-4 rounded-xl border border-[rgba(var(--border),0.9)] bg-[rgb(var(--surface))] px-4 py-3">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[rgba(var(--border),0.9)] bg-[rgba(var(--primary),0.08)]">
+                  <div className="flex items-center gap-4 rounded-xl border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface))] px-4 py-3">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--primary)/0.08)]">
                       {navbarPreviewUrl ? (
                         <Image
                           src={navbarPreviewUrl}
@@ -544,7 +492,7 @@ export default function DashboardNavbar() {
                       "rounded-full px-6 py-2.5 text-sm font-medium transition",
                       "text-[rgb(var(--button-text))]",
                       saving
-                        ? "cursor-wait bg-[rgba(var(--primary),0.65)]"
+                        ? "cursor-wait bg-[rgb(var(--primary)/0.65)]"
                         : "bg-[rgb(var(--primary))] hover:bg-[rgb(var(--primary-dark))]",
                     ].join(" ")}
                   >
@@ -562,7 +510,7 @@ export default function DashboardNavbar() {
           </section>
 
           {/* Simplified theme settings */}
-          <section className="mt-8 rounded-2xl border border-[rgba(var(--border),0.8)] bg-[rgba(var(--surface),0.88)] p-6 shadow-sm backdrop-blur-sm md:p-8">
+          <section className="mt-8 rounded-2xl border border-[rgb(var(--border)/0.8)] bg-[rgb(var(--surface)/0.88)] p-6 shadow-sm backdrop-blur-sm md:p-8">
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div>
                 <h2 className="text-2xl font-semibold tracking-tight text-[rgb(var(--ink))] md:text-3xl">
@@ -578,25 +526,37 @@ export default function DashboardNavbar() {
               <button
                 type="button"
                 onClick={handleThemeReset}
-                disabled={themeLoading || themeSaving}
-                className="self-start rounded-full border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-4 py-2 text-sm font-medium text-[rgb(var(--ink))] transition hover:bg-[rgb(var(--surface-soft))] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={!theme || themeSaving}
+                className="self-start rounded-full border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-4 py-2 text-sm font-medium text-[rgb(var(--ink))] transition hover:bg-[rgb(var(--surface-soft))] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Επαναφορά αρχικών χρωμάτων
               </button>
             </div>
 
-            {themeLoading ? (
+            {!theme && loadFailed ? (
+              <div role="alert" className="mt-6 text-sm">
+                Δεν ήταν δυνατή η φόρτωση των χρωμάτων.{" "}
+                <button type="button" className="underline" onClick={() => refresh()}>
+                  Δοκιμάστε ξανά
+                </button>
+              </div>
+            ) : !theme ? (
               <div className="mt-8 grid gap-5 animate-pulse md:grid-cols-2">
                 {Array.from({ length: 4 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-20 rounded-xl bg-[rgba(var(--primary),0.12)]"
+                    className="h-20 rounded-xl bg-[rgb(var(--primary)/0.12)]"
                   />
                 ))}
               </div>
             ) : (
-              <form onSubmit={handleThemeSave} className="mt-8">
-                <div className="grid gap-6 md:grid-cols-2">
+              <form inert={themeSaving} onSubmit={handleThemeSave} className="mt-8">
+                {draft && draft.revision !== theme.revision && (
+                  <p role="status" className="mb-4 text-sm text-ink">
+                    Τα αποθηκευμένα χρώματα άλλαξαν. Πατήστε «Ακύρωση αλλαγών» για να δείτε τη νέα παλέτα.
+                  </p>
+                )}
+                <fieldset disabled={themeSaving} className="grid gap-6 md:grid-cols-2">
                   <ThemeColorField
                     label="Κύριο χρώμα"
                     description="Κουμπιά, σύνδεσμοι και ενεργά στοιχεία."
@@ -632,7 +592,7 @@ export default function DashboardNavbar() {
                     errors={themeForm.fieldErrors.text}
                     onChange={(value) => handleMainColorChange("text", value)}
                   />
-                </div>
+                </fieldset>
 
                 <div
                   className="mt-8 rounded-3xl border p-6 md:p-8"
@@ -724,12 +684,12 @@ export default function DashboardNavbar() {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <button
                     type="submit"
-                    disabled={themeSaving}
+                    disabled={themeSaving || (draft !== null && draft.revision !== theme.revision)}
                     className={[
                       "rounded-full px-6 py-2.5 text-sm font-medium transition",
                       "text-[rgb(var(--button-text))]",
                       themeSaving
-                        ? "cursor-wait bg-[rgba(var(--primary),0.65)]"
+                        ? "cursor-wait bg-[rgb(var(--primary)/0.65)]"
                         : "bg-[rgb(var(--primary))] hover:bg-[rgb(var(--primary-dark))]",
                     ].join(" ")}
                   >
@@ -742,7 +702,7 @@ export default function DashboardNavbar() {
                     type="button"
                     onClick={handleThemeCancel}
                     disabled={themeSaving}
-                    className="rounded-full border border-[rgba(var(--border),1)] bg-[rgb(var(--surface))] px-6 py-2.5 text-sm font-medium text-[rgb(var(--ink))] transition hover:bg-[rgb(var(--surface-soft))] disabled:opacity-60"
+                    className="rounded-full border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface))] px-6 py-2.5 text-sm font-medium text-[rgb(var(--ink))] transition hover:bg-[rgb(var(--surface-soft))] disabled:opacity-60"
                   >
                     Ακύρωση αλλαγών
                   </button>
@@ -758,6 +718,7 @@ export default function DashboardNavbar() {
           </section>
         <GeneralErrorDialog
             open={Boolean(navbarForm.generalError || themeForm.generalError)}
+          onRetry={!navbar?.id && navbarForm.generalError ? loadNavbar : undefined}
             title={(navbarForm.generalError || themeForm.generalError)?.title}
             message={
               (navbarForm.generalError || themeForm.generalError)?.message ?? ""

@@ -1,10 +1,10 @@
+import { useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   createSeminar,
   deleteSeminar,
-  getSeminarById,
   getSeminars,
   updateSeminar,
   type Seminar,
@@ -21,7 +21,7 @@ import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
   addValidationError,
   errorInputClass,
-  isRichTextBlank,
+  checkPair, RICH_TEXT_LIMIT, validAmount, validDuration,
   validateImageFile,
 } from "@/lib/form-validation";
 import { toMediaUrl, type ApiFieldErrors } from "@/api/_axios-client";
@@ -36,7 +36,7 @@ const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({
 }) => (
   <div
     className={cx(
-      "rounded-2xl bg-white/80 backdrop-blur-sm shadow-sm border border-[rgba(var(--border),0.8)]",
+      "rounded-2xl bg-white/80 backdrop-blur-sm shadow-sm border border-[rgb(var(--border)/0.8)]",
       className,
     )}
   >
@@ -52,7 +52,7 @@ function BookingAvailabilitySwitch({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[rgba(var(--border),0.9)] bg-[rgba(var(--surface-soft),0.5)] px-3 py-2">
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface-soft)/0.5)] px-3 py-2">
       <div className="min-w-0">
         <p className="text-sm font-semibold text-[rgb(var(--ink))]">
           Κρατήσεις θέσεων
@@ -230,31 +230,15 @@ function validateSeminar(
 ): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
 
-  if (!seminar.title.trim()) {
-    addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
+  checkPair(errors, "title", seminar.title, seminar.titleEn, 300);
+  checkPair(errors, "description", seminar.description, seminar.descriptionEn, RICH_TEXT_LIMIT);
+  checkPair(errors, "content", seminar.content, seminar.contentEn, RICH_TEXT_LIMIT);
+
+  if (!validAmount(Number(seminar.price))) {
+    addValidationError(errors, "price", "Το κόστος δεν μπορεί να είναι αρνητικό.");
   }
 
-  if (isRichTextBlank(seminar.description)) {
-    addValidationError(
-      errors,
-      "description",
-      "Η σύντομη περιγραφή είναι υποχρεωτική.",
-    );
-  }
-
-  if (isRichTextBlank(seminar.content)) {
-    addValidationError(
-      errors,
-      "content",
-      "Το αναλυτικό περιεχόμενο είναι υποχρεωτικό.",
-    );
-  }
-
-  if (Number(seminar.price) < 0) {
-    addValidationError(errors, "price", "Η τιμή δεν μπορεί να είναι αρνητική.");
-  }
-
-  if (Number(seminar.duration) <= 0) {
+  if (!validDuration(Number(seminar.duration))) {
     addValidationError(
       errors,
       "duration",
@@ -292,19 +276,22 @@ export default function ManagementSeminarsPage() {
     closeGeneralError: closePageGeneralError,
   } = useFormErrors();
 
+  const loadVersion = useRef(0);
   async function loadSeminars() {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const data = await getSeminars();
+      if (version !== loadVersion.current) return;
 
       setAll(data);
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       applyPageApiError(error, "Δεν ήταν δυνατή η φόρτωση των σεμιναρίων.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }
 
@@ -349,9 +336,6 @@ export default function ManagementSeminarsPage() {
 
       setToast("Δημιουργήθηκε.");
       setCreateOpen(false);
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setCreating(false);
     }
@@ -361,18 +345,13 @@ export default function ManagementSeminarsPage() {
     try {
       setBusyId(seminar.id);
 
-      await updateSeminar(seminar.id, toPayload(seminar, imageFile));
-
-      const fresh = await getSeminarById(seminar.id);
+      const fresh = await updateSeminar(seminar.id, toPayload(seminar, imageFile));
 
       setAll((previous) =>
         previous.map((item) => (item.id === seminar.id ? fresh : item)),
       );
 
       setToast("Αποθηκεύτηκε.");
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setBusyId(null);
     }
@@ -392,7 +371,6 @@ export default function ManagementSeminarsPage() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       applyPageApiError(error, "Δεν ήταν δυνατή η διαγραφή του σεμιναρίου.");
     } finally {
@@ -413,7 +391,7 @@ export default function ManagementSeminarsPage() {
             <div className="flex items-center gap-3">
               <Link
                 href="/dashboard"
-                className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
+                className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
               >
                 ← Πίσω στο Dashboard
               </Link>
@@ -427,7 +405,7 @@ export default function ManagementSeminarsPage() {
               href="/seminars"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))]"
+              className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))]"
             >
               Προβολή σελίδας
             </Link>
@@ -445,13 +423,14 @@ export default function ManagementSeminarsPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Αναζήτηση σεμιναρίων…"
-                className="w-full md:w-80 rounded-xl border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
+                className="w-full md:w-80 rounded-xl border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
               />
 
               <button
                 type="button"
+                disabled={loading || creating || busyId !== null}
                 onClick={() => setCreateOpen(true)}
-                className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[rgb(var(--primary-dark))]"
+                className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-button-text transition hover:bg-[rgb(var(--primary-dark))]"
               >
                 Νέο σεμινάριο
               </button>
@@ -470,7 +449,7 @@ export default function ManagementSeminarsPage() {
                 <SeminarEditorCard
                   key={sem.id}
                   sem={sem}
-                  busy={busyId === sem.id}
+                  busy={busyId !== null || creating}
                   onSave={handleSave}
                   onDelete={handleDelete}
                 />
@@ -529,7 +508,7 @@ function CreateSeminarModal({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     if (!selectedImage) {
@@ -589,15 +568,15 @@ function CreateSeminarModal({
         aria-label="Κλείσιμο"
       />
 
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[rgba(var(--border),0.9)] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[rgba(var(--border),0.9)] px-5 py-4">
+      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border)/0.9)] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[rgb(var(--border)/0.9)] px-5 py-4">
           <h3 className="text-lg font-semibold">Νέο σεμινάριο</h3>
 
           <button
             type="button"
             onClick={onClose}
             disabled={creating}
-            className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
+            className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
           >
             Κλείσιμο
           </button>
@@ -605,9 +584,9 @@ function CreateSeminarModal({
 
         <div className="overflow-y-auto p-5">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="space-y-5 lg:col-span-2" data-bilingual-form tabIndex={-1}>
+            <div className="space-y-5 lg:col-span-2" data-admin-editor={saveGuard.editorId} inert={creating} data-bilingual-form tabIndex={-1}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <ContentLanguageSwitch value={language} onChange={setLanguage} />
+                <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
                 <BookingAvailabilitySwitch
                   checked={draft.isBookingAvailable}
                   onChange={(isBookingAvailable) =>
@@ -618,9 +597,9 @@ function CreateSeminarModal({
               <div>
                 <label className="block text-sm font-medium text-[rgb(var(--ink))]">
                   Τίτλος{" "}
-                  <span className="text-rose-600" aria-hidden="true">
+                  {language === "el" && <span className="text-rose-600" aria-hidden="true">
                     *
-                  </span>
+                  </span>}
                 </label>
 
                 <input
@@ -631,21 +610,22 @@ function CreateSeminarModal({
                       [language === "el" ? "title" : "titleEn"]: event.target.value,
                     }));
 
-                    clearFieldError("title");
+                    clearFieldError(language === "el" ? "title" : "titleEn");
                   }}
                   className={errorInputClass(
-                    Boolean(fieldErrors.title),
-                    "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                    Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
+                    "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                   )}
                 />
+                <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 300</small>
 
-                <FormFieldError errors={fieldErrors.title} />
+                <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-[rgb(var(--ink))]">
-                    Τιμή{" "}
+                    Κόστος{" "}
                     <span className="text-rose-600" aria-hidden="true">
                       *
                     </span>
@@ -666,7 +646,7 @@ function CreateSeminarModal({
                     }}
                     className={errorInputClass(
                       Boolean(fieldErrors.price),
-                      "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                      "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                     )}
                   />
 
@@ -695,7 +675,7 @@ function CreateSeminarModal({
                     }}
                     className={errorInputClass(
                       Boolean(fieldErrors.duration),
-                      "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                      "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                     )}
                   />
 
@@ -722,7 +702,7 @@ function CreateSeminarModal({
                     }}
                     className={errorInputClass(
                       Boolean(fieldErrors.type),
-                      "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                      "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                     )}
                   >
                     <option value="Online">Online</option>
@@ -754,7 +734,7 @@ function CreateSeminarModal({
                     }}
                     className={errorInputClass(
                       Boolean(fieldErrors.dateTime),
-                      "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                      "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                     )}
                   />
 
@@ -782,7 +762,7 @@ function CreateSeminarModal({
                     event.target.value = "";
                   }}
                   className={cx(
-                    "mt-1 block w-full rounded-lg border-2 border-dashed bg-slate-50 px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-3 file:py-1.5 file:text-white",
+                    "mt-1 block w-full rounded-lg border-2 border-dashed bg-slate-50 px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-3 file:py-1.5 file:text-button-text",
                     imageHasError ? "border-rose-500" : "border-slate-300",
                   )}
                 />
@@ -814,19 +794,19 @@ function CreateSeminarModal({
               <div>
                 <label className="mb-2 block text-sm font-medium text-[rgb(var(--ink))]">
                   Σύντομη περιγραφή{" "}
-                  <span className="text-rose-600" aria-hidden="true">
+                  {language === "el" && <span className="text-rose-600" aria-hidden="true">
                     *
-                  </span>
+                  </span>}
                 </label>
 
                 <div
                   className={
-                    fieldErrors.description
+                    fieldErrors[language === "el" ? "description" : "descriptionEn"]
                       ? "rounded-xl ring-2 ring-rose-400"
                       : ""
                   }
                 >
-                  <RichTextEditor
+                  <RichTextEditor key={language}
                     value={language === "el" ? draft.description : draft.descriptionEn ?? ""}
                     onChange={(value) => {
                       setDraft((current) => ({
@@ -834,30 +814,30 @@ function CreateSeminarModal({
                         [language === "el" ? "description" : "descriptionEn"]: value,
                       }));
 
-                      clearFieldError("description");
+                      clearFieldError(language === "el" ? "description" : "descriptionEn");
                     }}
                     placeholder="Σύντομη περιγραφή του σεμιναρίου..."
                     minHeight={160}
                   />
                 </div>
 
-                <FormFieldError errors={fieldErrors.description} />
+                <FormFieldError errors={fieldErrors[language === "el" ? "description" : "descriptionEn"]} />
               </div>
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-[rgb(var(--ink))]">
                   Αναλυτικό περιεχόμενο{" "}
-                  <span className="text-rose-600" aria-hidden="true">
+                  {language === "el" && <span className="text-rose-600" aria-hidden="true">
                     *
-                  </span>
+                  </span>}
                 </label>
 
                 <div
                   className={
-                    fieldErrors.content ? "rounded-xl ring-2 ring-rose-400" : ""
+                    fieldErrors[language === "el" ? "content" : "contentEn"] ? "rounded-xl ring-2 ring-rose-400" : ""
                   }
                 >
-                  <RichTextEditor
+                  <RichTextEditor key={language}
                     value={language === "el" ? draft.content : draft.contentEn ?? ""}
                     onChange={(value) => {
                       setDraft((current) => ({
@@ -865,14 +845,14 @@ function CreateSeminarModal({
                         [language === "el" ? "content" : "contentEn"]: value,
                       }));
 
-                      clearFieldError("content");
+                      clearFieldError(language === "el" ? "content" : "contentEn");
                     }}
                     placeholder="Αναλυτικό περιεχόμενο σεμιναρίου..."
                     minHeight={240}
                   />
                 </div>
 
-                <FormFieldError errors={fieldErrors.content} />
+                <FormFieldError errors={fieldErrors[language === "el" ? "content" : "contentEn"]} />
               </div>
 
               {false && <EnglishSeminarFields draft={draft} setDraft={setDraft} />}
@@ -881,8 +861,8 @@ function CreateSeminarModal({
             </div>
 
             <div className="lg:col-span-1">
-              <div className="overflow-hidden rounded-2xl border border-[rgba(var(--border),0.9)] bg-white shadow-sm">
-                <div className="relative aspect-[16/10] bg-[rgba(var(--primary),0.08)]">
+              <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border)/0.9)] bg-white shadow-sm">
+                <div className="relative aspect-[16/10] bg-[rgb(var(--primary)/0.08)]">
                   {imagePreview ? (
                     <img
                       src={imagePreview}
@@ -925,12 +905,12 @@ function CreateSeminarModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[rgba(var(--border),0.9)] px-5 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-[rgb(var(--border)/0.9)] px-5 py-4">
           <button
             type="button"
             onClick={onClose}
             disabled={creating}
-            className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
+            className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
           >
             Άκυρο
           </button>
@@ -942,8 +922,8 @@ function CreateSeminarModal({
             className={cx(
               "rounded-full px-4 py-2 text-sm font-semibold transition",
               creating
-                ? "cursor-wait bg-[rgba(var(--primary),0.65)] text-white"
-                : "bg-[rgb(var(--primary))] text-white hover:bg-[rgb(var(--primary-dark))]",
+                ? "cursor-wait bg-[rgb(var(--primary)/0.65)] text-button-text"
+                : "bg-[rgb(var(--primary))] text-button-text hover:bg-[rgb(var(--primary-dark))]",
             )}
           >
             {creating ? "Δημιουργία…" : "Δημιουργία"}
@@ -956,7 +936,7 @@ function CreateSeminarModal({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={submitSeminar}
+        onRetry={generalError?.retryable !== false && submitSeminar}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </div>
@@ -993,7 +973,7 @@ function SeminarEditorCard({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     setDraft(sem);
@@ -1088,8 +1068,9 @@ function SeminarEditorCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={busy}
             onClick={() => setOpen((current) => !current)}
-            className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
+            className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
           >
             {open ? "Σύμπτυξη" : "Επέκταση"}
           </button>
@@ -1107,9 +1088,9 @@ function SeminarEditorCard({
 
       {open && (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-5 lg:col-span-2" data-bilingual-form tabIndex={-1}>
+          <div className="space-y-5 lg:col-span-2" data-admin-editor={saveGuard.editorId} inert={busy} data-bilingual-form tabIndex={-1}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <ContentLanguageSwitch value={language} onChange={setLanguage} />
+              <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
               <BookingAvailabilitySwitch
                 checked={draft.isBookingAvailable}
                 onChange={(isBookingAvailable) =>
@@ -1121,9 +1102,9 @@ function SeminarEditorCard({
             <div>
               <label className="block text-sm font-medium text-[rgb(var(--ink))]">
                 Τίτλος{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -1135,34 +1116,35 @@ function SeminarEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("title");
+                  clearFieldError(language === "el" ? "title" : "titleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.title),
-                  "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                  Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
+                  "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 300</small>
 
-              <FormFieldError errors={fieldErrors.title} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
             </div>
 
             {/* Description */}
             <div>
               <label className="mb-2 block text-sm font-medium text-[rgb(var(--ink))]">
                 Σύντομη περιγραφή{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <div
                 className={
-                  fieldErrors.description
+                  fieldErrors[language === "el" ? "description" : "descriptionEn"]
                     ? "rounded-xl ring-2 ring-rose-400"
                     : ""
                 }
               >
-                <RichTextEditor
+                <RichTextEditor key={language}
                   value={language === "el" ? draft.description : draft.descriptionEn ?? ""}
                   onChange={(value) => {
                     setDraft((current) => ({
@@ -1171,31 +1153,31 @@ function SeminarEditorCard({
                     }));
                     setLocalizedDirty(true);
 
-                    clearFieldError("description");
+                    clearFieldError(language === "el" ? "description" : "descriptionEn");
                   }}
                   placeholder="Σύντομη περιγραφή του σεμιναρίου..."
                   minHeight={150}
                 />
               </div>
 
-              <FormFieldError errors={fieldErrors.description} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "description" : "descriptionEn"]} />
             </div>
 
             {/* Content */}
             <div>
               <label className="mb-2 block text-sm font-medium text-[rgb(var(--ink))]">
                 Αναλυτικό περιεχόμενο{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <div
                 className={
-                  fieldErrors.content ? "rounded-xl ring-2 ring-rose-400" : ""
+                  fieldErrors[language === "el" ? "content" : "contentEn"] ? "rounded-xl ring-2 ring-rose-400" : ""
                 }
               >
-                <RichTextEditor
+                <RichTextEditor key={language}
                   value={language === "el" ? draft.content : draft.contentEn ?? ""}
                   onChange={(value) => {
                     setDraft((current) => ({
@@ -1204,14 +1186,14 @@ function SeminarEditorCard({
                     }));
                     setLocalizedDirty(true);
 
-                    clearFieldError("content");
+                    clearFieldError(language === "el" ? "content" : "contentEn");
                   }}
                   placeholder="Αναλυτικό περιεχόμενο σεμιναρίου..."
                   minHeight={240}
                 />
               </div>
 
-              <FormFieldError errors={fieldErrors.content} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "content" : "contentEn"]} />
             </div>
 
             {false && <EnglishSeminarFields draft={draft} setDraft={setDraft} />}
@@ -1224,14 +1206,14 @@ function SeminarEditorCard({
 
               <div
                 className={cx(
-                  "mt-2 rounded-xl border bg-[rgba(var(--surface-soft),0.5)] p-4",
+                  "mt-2 rounded-xl border bg-[rgb(var(--surface-soft)/0.5)] p-4",
                   fieldErrors.imageFile || fieldErrors.imageAssetId
                     ? "border-rose-400"
-                    : "border-[rgba(var(--border),0.9)]",
+                    : "border-[rgb(var(--border)/0.9)]",
                 )}
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-4 py-2 text-sm font-medium hover:border-[rgb(var(--primary))]">
+                  <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-4 py-2 text-sm font-medium hover:border-[rgb(var(--primary))]">
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -1288,7 +1270,7 @@ function SeminarEditorCard({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <div>
                 <label className="block text-sm font-medium text-[rgb(var(--ink))]">
-                  Τιμή{" "}
+                  Κόστος{" "}
                   <span className="text-rose-600" aria-hidden="true">
                     *
                   </span>
@@ -1309,7 +1291,7 @@ function SeminarEditorCard({
                   }}
                   className={errorInputClass(
                     Boolean(fieldErrors.price),
-                    "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                    "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                   )}
                 />
 
@@ -1338,7 +1320,7 @@ function SeminarEditorCard({
                   }}
                   className={errorInputClass(
                     Boolean(fieldErrors.duration),
-                    "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                    "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                   )}
                 />
 
@@ -1365,7 +1347,7 @@ function SeminarEditorCard({
                   }}
                   className={errorInputClass(
                     Boolean(fieldErrors.type),
-                    "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                    "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                   )}
                 >
                   <option value="Online">Online</option>
@@ -1399,7 +1381,7 @@ function SeminarEditorCard({
                   }}
                   className={errorInputClass(
                     Boolean(fieldErrors.dateTime),
-                    "mt-1 w-full rounded-lg border border-[rgba(var(--border),0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
+                    "mt-1 w-full rounded-lg border border-[rgb(var(--border)/0.9)] bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                   )}
                 />
 
@@ -1418,8 +1400,8 @@ function SeminarEditorCard({
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-semibold transition",
                   busy
-                    ? "cursor-wait bg-[rgba(var(--primary),0.65)] text-white"
-                    : "bg-[rgb(var(--primary))] text-white hover:bg-[rgb(var(--primary-dark))]",
+                    ? "cursor-wait bg-[rgb(var(--primary)/0.65)] text-button-text"
+                    : "bg-[rgb(var(--primary))] text-button-text hover:bg-[rgb(var(--primary-dark))]",
                 )}
               >
                 {busy ? "Αποθήκευση…" : "Αποθήκευση"}
@@ -1429,7 +1411,7 @@ function SeminarEditorCard({
                 type="button"
                 onClick={resetChanges}
                 disabled={busy}
-                className="rounded-full border border-[rgba(var(--border),0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
+                className="rounded-full border border-[rgb(var(--border)/0.9)] bg-white px-4 py-2 text-sm hover:border-[rgb(var(--primary))] disabled:opacity-60"
               >
                 Επαναφορά αλλαγών
               </button>
@@ -1447,8 +1429,8 @@ function SeminarEditorCard({
 
           {/* Preview */}
           <div className="lg:col-span-1">
-            <div className="overflow-hidden rounded-2xl border border-[rgba(var(--border),0.9)] bg-white shadow-sm">
-              <div className="relative aspect-[16/10] bg-[rgba(var(--primary),0.08)]">
+            <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border)/0.9)] bg-white shadow-sm">
+              <div className="relative aspect-[16/10] bg-[rgb(var(--primary)/0.08)]">
                 {displayedImage ? (
                   <img
                     src={displayedImage}
@@ -1464,9 +1446,9 @@ function SeminarEditorCard({
                 )}
               </div>
 
-              <div className="border-t border-[rgba(var(--border),0.9)] px-4 py-3">
+              <div className="border-t border-[rgb(var(--border)/0.9)] px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[rgb(var(--muted))]">
-                  <span className="rounded-full bg-[rgba(var(--accent-soft),0.7)] px-2 py-0.5">
+                  <span className="rounded-full bg-[rgb(var(--accent-soft)/0.7)] px-2 py-0.5">
                     {draft.type || "Τύπος"}
                   </span>
 
@@ -1493,7 +1475,7 @@ function SeminarEditorCard({
 
                   <button
                     type="button"
-                    className="rounded-full bg-[rgb(var(--primary))] px-3 py-1.5 text-xs text-white"
+                    className="rounded-full bg-[rgb(var(--primary))] px-3 py-1.5 text-xs text-button-text"
                   >
                     Κράτηση θέσης
                   </button>
@@ -1509,7 +1491,7 @@ function SeminarEditorCard({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={saveSeminar}
+        onRetry={generalError?.retryable !== false && saveSeminar}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>

@@ -275,7 +275,7 @@ export default function ArticlePage({
         <div className="mb-4">
           <Link
             href="/articles"
-            className="inline-flex items-center gap-2 rounded-xl bg-white/70 px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-200 transition hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+            className="inline-flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2 text-sm font-medium text-ink ring-1 ring-theme-border transition hover:bg-surface focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
           >
             <span aria-hidden>←</span>
             {t.articles.detail.back}
@@ -283,8 +283,8 @@ export default function ArticlePage({
         </div>
 
         <header className="mb-7">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-            <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white/95">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+            <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-button-text/95">
               {article.category}
             </span>
 
@@ -297,19 +297,19 @@ export default function ArticlePage({
             </span>
           </div>
 
-          <h1 className="mt-2 max-w-[22ch] text-3xl font-semibold leading-[1.1] tracking-tight text-slate-900 md:text-4xl">
+          <h1 className="mt-2 max-w-[22ch] text-3xl font-semibold leading-[1.1] tracking-tight text-ink md:text-4xl">
             {article.title}
           </h1>
 
           {article.subtitle ? (
-            <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-700">
+            <p className="mt-4 max-w-3xl text-lg leading-relaxed text-ink/85">
               {article.subtitle}
             </p>
           ) : null}
         </header>
 
         {article.hero ? (
-          <div className="relative overflow-hidden rounded-3xl bg-slate-100 shadow-[0_18px_45px_rgba(15,23,42,0.12)]">
+          <div className="relative overflow-hidden rounded-3xl bg-surface-soft shadow-[0_18px_45px_rgba(15,23,42,0.12)]">
             <div className="relative aspect-[16/9]">
               <Image
                 src={article.hero}
@@ -323,9 +323,9 @@ export default function ArticlePage({
           </div>
         ) : null}
 
-        <div className="mt-8 min-w-0 rounded-3xl bg-white/85 p-4 shadow-[0_12px_35px_rgba(164,199,126,0.12)] ring-1 ring-accent/20 sm:p-6 md:p-8">
+        <div className="mt-8 min-w-0 rounded-3xl bg-surface/85 p-4 shadow-[0_12px_35px_rgb(var(--accent)/0.12)] ring-1 ring-accent/20 sm:p-6 md:p-8">
           {article.heading ? (
-            <h2 className="mb-5 text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
+            <h2 className="mb-5 text-2xl font-semibold tracking-tight text-ink md:text-3xl">
               {article.heading}
             </h2>
           ) : null}

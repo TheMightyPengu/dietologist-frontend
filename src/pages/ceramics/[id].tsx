@@ -2,7 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { CeramicsApi, type CeramicProduct } from "@/api/CeramicsController";
 import { toApiError } from "@/api/_axios-client";
 import CeramicGallery from "@/components/ceramics/CeramicGallery";
@@ -10,6 +10,11 @@ import AddToCart from "@/components/cart/AddToCart";
 import { useTranslations } from "@/components/hooks/useTranslations";
 import { ceramicPrice } from "@/lib/ceramics";
 import { localizedContent } from "@/lib/localized-content";
+
+// Ceramics paused.
+export async function getServerSideProps() {
+  return { notFound: true };
+}
 
 export default function CeramicProductPage() {
   const router = useRouter();
@@ -70,11 +75,7 @@ export default function CeramicProductPage() {
               <div className="mt-6 border-t border-[rgb(var(--border))] pt-6 sm:mt-8">
                 {product.stockQuantity > 0 ? (
                   <div className="space-y-3">
-                    <AddToCart key={product.id} type="ceramic" id={product.id} limit={product.stockQuantity} />
-                    <Link href="/contact/form" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-                      {copy.inquire}
-                      <ArrowUpRight size={16} className="shrink-0" aria-hidden="true" />
-                    </Link>
+                    <AddToCart key={product.id} type="ceramic" id={product.id} limit={product.stockQuantity} price={product.price} />
                   </div>
                 ) : (
                   <p className="inline-flex rounded-full border border-[rgb(var(--border))] px-4 py-2 text-sm font-semibold text-slate-700">

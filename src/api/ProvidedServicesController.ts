@@ -87,13 +87,14 @@ export const ProvidedServicesApi = {
     }
   },
 
-  async update(id: number, payload: ProvidedServicesPostDto): Promise<void> {
+  async update(id: number, payload: ProvidedServicesPostDto): Promise<ProvidedServicesGetDto> {
     try {
       const formData = buildFormData(payload);
 
-      await api.put(`${base}/${id}`, formData, {
+      const { data } = await api.put<ProvidedServicesGetDto>(`${base}/${id}`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

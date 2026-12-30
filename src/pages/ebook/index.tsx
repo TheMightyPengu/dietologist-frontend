@@ -2,13 +2,14 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 import { EbooksApi, type EbooksGetDto } from "../../api/EbooksController";
 import RichHtmlRenderer from "@/components/admin/RichHtmlRenderer";
-import LeafBurstButton from "@/components/decorative/LeafBurstButton";
+import { RequestButton } from "@/components/cart/RequestModal";
+import { ceramicPrice } from "@/lib/ceramics";
 import AddToCart from "@/components/cart/AddToCart";
-import { isPaidPrice } from "@/lib/cart";
-import { toMediaUrl } from "@/api/_axios-client";
+import { toApiError, toMediaUrl } from "@/api/_axios-client";
 import { useTranslations } from "@/components/hooks/useTranslations";
 import { useRouter } from "next/router";
 import { localizedContent } from "@/lib/localized-content";
+import { getEbookCards } from "@/lib/ebook-cards";
 import type { getTranslations } from "@/lib/i18n";
 
 type EbookCard = {
@@ -20,7 +21,6 @@ type EbookContentData = {
   description: string;
   toc: string[];
   bonusTemplates: string[];
-  cards: EbookCard[];
 };
 
 type EbookViewModel = {
@@ -28,11 +28,11 @@ type EbookViewModel = {
   title: string;
   author: string;
   cover: string;
-  priceEUR?: number;
+  priceEUR: number;
+  hasPdf: boolean;
   toc: string[];
   bonusTemplates: string[];
   sampleUrl?: string;
-  //buyUrl?: string;
   format: "PDF";
   description: string;
   cards: EbookCard[];
@@ -158,7 +158,6 @@ function parseEbookContent(
   copy?: EbookCopy,
 ): EbookContentData {
   if (!copy) throw new Error("Ebook translations are required");
-  const defaultCards: EbookCard[] = copy.features.map((feature) => ({ ...feature }));
   const fallbackDescription = `${copy.fallback.descriptionPrefix} ${
     author || copy.fallback.dietitian
   }.`;
@@ -168,7 +167,6 @@ function parseEbookContent(
       description: fallbackDescription,
       toc: [],
       bonusTemplates: [...copy.fallback.materials],
-      cards: defaultCards,
     };
   }
 
@@ -186,15 +184,6 @@ function parseEbookContent(
         bonusTemplates: Array.isArray(parsed.bonusTemplates)
           ? parsed.bonusTemplates.map(String).filter(Boolean)
           : [...copy.fallback.materials],
-        cards:
-          Array.isArray(parsed.cards) && parsed.cards.length
-            ? parsed.cards
-                .map((card: Partial<EbookCard>) => ({
-                  title: String(card.title || "").trim(),
-                  description: String(card.description || "").trim(),
-                }))
-                .filter((card: EbookCard) => card.title || card.description)
-            : defaultCards,
       };
     }
 
@@ -205,7 +194,6 @@ function parseEbookContent(
           .map((item: unknown) => stripHtml(String(item)))
           .filter(Boolean),
         bonusTemplates: [...copy.fallback.materials],
-        cards: defaultCards,
       };
     }
   } catch {
@@ -219,7 +207,6 @@ function parseEbookContent(
       .map((x) => stripHtml(x))
       .filter(Boolean),
     bonusTemplates: [...copy.fallback.materials],
-    cards: defaultCards,
   };
 }
 
@@ -239,31 +226,68 @@ function mapDtoToViewModel(dto: EbooksGetDto, copy: EbookCopy, locale?: string):
       : toMediaUrl(dto.coverImageUrl)
     : EBOOK_COVER_FALLBACK;
 
-  // const fileUrl = dto.fileUrl
-  //   ? dto.fileUrl.startsWith("http://") ||
-  //     dto.fileUrl.startsWith("https://")
-  //     ? dto.fileUrl
-  //     : toMediaUrl(dto.fileUrl)
-  //   : undefined;
-
   return {
     id: dto.id,
     title: localizedContent(locale, dto.title, dto.titleEn),
     author,
     cover,
     priceEUR: dto.price,
+    hasPdf: dto.pdfAssetId != null,
     toc: content.toc,
     bonusTemplates: content.bonusTemplates,
-    cards: content.cards,
+    cards: getEbookCards(dto).map(card => ({
+      title: localizedContent(locale, card.title, card.titleEn),
+      description: localizedContent(locale, card.description, card.descriptionEn),
+    })),
 
     description:
       localizedContent(locale, dto.description, dto.descriptionEn).trim() ||
       content.description,
 
     sampleUrl: undefined,
-    //buyUrl: fileUrl,
     format: "PDF",
   };
+}
+
+function FreeEbookDownload({ ebook }: { ebook: EbookViewModel }) {
+  const { ebook: copy } = useTranslations();
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<"pdfUnavailable" | "downloadFailed" | null>(null);
+
+  async function download() {
+    if (downloading || !ebook.hasPdf) return;
+    setDownloading(true);
+    setError(null);
+    try {
+      const pdf = await EbooksApi.downloadFree(ebook.id);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `ebook-${ebook.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (failure) {
+      setError(toApiError(failure).status === 404 ? "pdfUnavailable" : "downloadFailed");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  return (
+    <div className="mt-6">
+      <button type="button" className="btn-primary text-sm disabled:opacity-50"
+        disabled={!ebook.hasPdf || downloading} aria-busy={downloading} onClick={download}>
+        {copy.freeDownload}
+      </button>
+      {(!ebook.hasPdf || error) && (
+        <p role="status" className="mt-2 text-sm text-muted">
+          {copy[error ?? "pdfUnavailable"]}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export default function EbookPage() {
@@ -332,7 +356,7 @@ export default function EbookPage() {
         setLoading(true);
         setError(null);
 
-        const items = await EbooksApi.list();
+        const items = (await EbooksApi.list()).filter(item => Date.parse(item.publishedAt) <= Date.now());
 
         if (!active) return;
 
@@ -384,14 +408,9 @@ export default function EbookPage() {
     };
   }, [ebooks, activeEbookId]);
 
-  const primaryCtaClass = [
-    "gap-2 rounded-xl",
-    "border border-[rgba(var(--primary-dark),0.16)]",
-    "bg-[rgb(var(--primary))] text-white",
-    "px-4 py-2 font-medium shadow-[var(--shadow-soft)]",
-    "hover:bg-[rgb(var(--primary-dark))]",
-    "transition-colors duration-200",
-  ].join(" ");
+  const requestLabel = ebook && ebook.priceEUR > 0
+    ? t.requests.buy + " · " + ceramicPrice(ebook.priceEUR, router.locale)
+    : "";
 
   const footerCtaClass = [
     "gap-2 rounded-xl",
@@ -403,8 +422,8 @@ export default function EbookPage() {
   const quietLinkClass = [
     "inline-flex items-center gap-2",
     "text-[rgb(var(--primary))] font-medium",
-    "underline underline-offset-4 decoration-[rgba(var(--primary),0.28)]",
-    "hover:text-[rgb(var(--accent))] hover:decoration-[rgba(var(--accent),0.65)]",
+    "underline underline-offset-4 decoration-[rgb(var(--primary)/0.28)]",
+    "hover:text-[rgb(var(--accent))] hover:decoration-[rgb(var(--accent)/0.65)]",
     "transition-colors",
   ].join(" ");
 
@@ -424,28 +443,28 @@ export default function EbookPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-14 md:pt-20 pb-10">
           {loading ? (
             <div className="grid md:grid-cols-2 gap-8 items-center animate-pulse">
-              <div className="h-80 bg-[rgba(var(--primary),0.12)] rounded-2xl" />
+              <div className="h-80 bg-[rgb(var(--primary)/0.12)] rounded-2xl" />
 
               <div className="space-y-4">
-                <div className="h-10 bg-[rgba(var(--primary),0.12)] rounded w-3/4" />
-                <div className="h-5 bg-[rgba(var(--primary),0.12)] rounded w-full" />
-                <div className="h-5 bg-[rgba(var(--primary),0.12)] rounded w-5/6" />
-                <div className="h-11 bg-[rgba(var(--primary),0.12)] rounded w-40" />
+                <div className="h-10 bg-[rgb(var(--primary)/0.12)] rounded w-3/4" />
+                <div className="h-5 bg-[rgb(var(--primary)/0.12)] rounded w-full" />
+                <div className="h-5 bg-[rgb(var(--primary)/0.12)] rounded w-5/6" />
+                <div className="h-11 bg-[rgb(var(--primary)/0.12)] rounded w-40" />
               </div>
             </div>
           ) : error ? (
-            <div className="rounded-xl bg-[rgba(var(--warm),0.55)] border border-[rgba(var(--accent),0.28)] p-4">
+            <div className="rounded-xl bg-[rgb(var(--warm)/0.55)] border border-[rgb(var(--accent)/0.28)] p-4">
               <p className="text-[rgb(var(--ink))]">{error}</p>
             </div>
           ) : ebook ? (
             <>
               {ebooks.length > 1 && (
-                <div className="mb-8 rounded-2xl border border-[rgba(var(--border),0.9)] bg-[rgba(var(--surface),0.82)] p-4 shadow-sm">
+                <div className="mb-8 rounded-2xl border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface)/0.82)] p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={showPreviousEbook}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgba(var(--border),0.9)] bg-[rgb(var(--surface))] text-xl text-[rgb(var(--primary))] transition hover:border-[rgb(var(--primary))] hover:bg-[rgba(var(--primary),0.06)]"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface))] text-xl text-[rgb(var(--primary))] transition hover:border-[rgb(var(--primary))] hover:bg-[rgb(var(--primary)/0.06)]"
                       aria-label={copy.carousel.previous}
                     >
                       ←
@@ -489,10 +508,10 @@ export default function EbookPage() {
                                     ? "w-8 border-[rgb(var(--primary))] bg-[rgb(var(--primary))]"
                                     : [
                                         "w-3",
-                                        "border-[rgba(var(--primary),0.5)]",
-                                        "bg-[rgba(var(--primary),0.35)]",
+                                        "border-[rgb(var(--primary)/0.5)]",
+                                        "bg-[rgb(var(--primary)/0.35)]",
                                         "hover:border-[rgb(var(--primary))]",
-                                        "hover:bg-[rgba(var(--primary),0.6)]",
+                                        "hover:bg-[rgb(var(--primary)/0.6)]",
                                       ].join(" "),
                                 ].join(" ")}
                                 aria-label={copy.carousel.view
@@ -509,7 +528,7 @@ export default function EbookPage() {
                     <button
                       type="button"
                       onClick={showNextEbook}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgba(var(--border),0.9)] bg-[rgb(var(--surface))] text-xl text-[rgb(var(--primary))] transition hover:border-[rgb(var(--primary))] hover:bg-[rgba(var(--primary),0.06)]"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface))] text-xl text-[rgb(var(--primary))] transition hover:border-[rgb(var(--primary))] hover:bg-[rgb(var(--primary)/0.06)]"
                       aria-label={copy.carousel.next}
                     >
                       →
@@ -531,13 +550,13 @@ export default function EbookPage() {
               >
                 <div className="flex justify-center md:justify-start">
                   <div className="relative w-full max-w-[520px]">
-                    <div className="absolute inset-0 rounded-2xl bg-[rgba(var(--accent-soft),0.8)] blur-2xl" />
+                    <div className="absolute inset-0 rounded-2xl bg-[rgb(var(--accent-soft)/0.8)] blur-2xl" />
 
                     <div
                       className={[
                         "relative rounded-2xl overflow-hidden",
-                        "ring-1 ring-[rgba(var(--primary),0.18)]",
-                        "shadow-[0_24px_70px_rgba(63,88,52,0.16)]",
+                        "ring-1 ring-[rgb(var(--primary)/0.18)]",
+                        "shadow-[0_24px_70px_rgb(var(--primary-dark)/0.16)]",
                         "bg-[rgb(var(--surface))] aspect-[4/5] transform-gpu",
                         "md:[transform:perspective(1200px)_rotateY(-6deg)_rotateX(2deg)]",
                         "md:hover:[transform:perspective(1200px)_rotateY(-3deg)_rotateX(1deg)]",
@@ -558,7 +577,7 @@ export default function EbookPage() {
                 </div>
 
                 <div>
-                  <div className="inline-flex items-center rounded-full bg-[rgba(var(--surface),0.86)] px-3 py-1 text-xs font-semibold text-[rgb(var(--primary))] ring-1 ring-[rgba(var(--primary),0.18)] shadow-sm">
+                  <div className="inline-flex items-center rounded-full bg-[rgb(var(--surface)/0.86)] px-3 py-1 text-xs font-semibold text-[rgb(var(--primary))] ring-1 ring-[rgb(var(--primary)/0.18)] shadow-sm">
                     {copy.new}
                   </div>
 
@@ -576,69 +595,35 @@ export default function EbookPage() {
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-                    <span className="inline-flex items-center rounded-full bg-[rgba(var(--surface),0.86)] px-3 py-1 border border-[rgba(var(--border),0.9)] shadow-sm text-[rgb(var(--ink))]">
+                    <span className="inline-flex items-center rounded-full bg-[rgb(var(--surface)/0.86)] px-3 py-1 border border-[rgb(var(--border)/0.9)] shadow-sm text-[rgb(var(--ink))]">
                       {copy.format}: {ebook.format}
                     </span>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-4">
-                    {ebook.sampleUrl && (
-                      <a
-                        href={ebook.sampleUrl}
-                        className={quietLinkClass}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {copy.preview} <span aria-hidden>→</span>
-                      </a>
-                    )}
-
-                    {/* {ebook.buyUrl ? (
-                        <LeafBurstButton
-                          text={
-                            ebook.priceEUR
-                              ? copy.buy.replace("{price}", String(ebook.priceEUR))
-                              : copy.download
-                          }
-                          href=""
-                          onClick={() =>
-                            window.open(
-                              ebook.buyUrl!,
-                              "_blank",
-                              "noopener,noreferrer"
-                            )
-                          }
-                          buttonClassName={primaryCtaClass}
-                        />
-                      ) : (
-                        <LeafBurstButton
-                          text={
-                            ebook.priceEUR
-                              ? copy.buy.replace("{price}", String(ebook.priceEUR))
-                              : copy.download
-                          }
-                          href="/contact"
-                          buttonClassName={primaryCtaClass}
-                        />
-                      )} */}
-                    <LeafBurstButton
-                      text={
-                        ebook.priceEUR
-                          ? copy.interestedPrice.replace("{price}", String(ebook.priceEUR))
-                          : copy.interested
-                      }
-                      href="/contact/form"
-                      buttonClassName={primaryCtaClass}
-                    />
-                    {isPaidPrice(ebook.priceEUR) && <AddToCart key={ebook.id} type="ebook" id={ebook.id} limit={1} />}
-                  </div>
-
-                  {/* <p className="mt-2 text-sm text-[rgb(var(--muted))]">
-                      Άμεση πρόσβαση μετά την πληρωμή.
-                    </p> */}
-                  <p className="mt-2 text-sm text-[rgb(var(--muted))]">
-                    {copy.purchaseMessage}
-                  </p>
+                  {ebook.priceEUR === 0 ? (
+                    <FreeEbookDownload key={ebook.id} ebook={ebook} />
+                  ) : (
+                    <>
+                      <div className="mt-6 flex flex-wrap items-center gap-4">
+                        {ebook.sampleUrl && (
+                          <a
+                            href={ebook.sampleUrl}
+                            className={quietLinkClass}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {copy.preview} <span aria-hidden>→</span>
+                          </a>
+                        )}
+                        <RequestButton key={"request-" + ebook.id}
+                          item={{ type: "ebook", id: ebook.id, quantity: 1 }} label={requestLabel} />
+                        <AddToCart key={ebook.id} type="ebook" id={ebook.id} limit={1} />
+                      </div>
+                      <p className="mt-2 text-sm text-[rgb(var(--muted))]">
+                        {t.requests.notice}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </>
@@ -664,14 +649,14 @@ export default function EbookPage() {
                   <div
                     key={`${card.title}-${i}`}
                     className={[
-                      "rounded-2xl bg-[rgba(var(--surface),0.82)]",
-                      "border border-[rgba(var(--border),0.9)]",
+                      "rounded-2xl bg-[rgb(var(--surface)/0.82)]",
+                      "border border-[rgb(var(--border)/0.9)]",
                       "shadow-[var(--shadow-soft)] p-5",
                       "backdrop-blur-sm",
                     ].join(" ")}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(var(--accent-soft),0.8)] text-[rgb(var(--primary))] ring-1 ring-[rgba(var(--primary),0.16)]">
+                      <div className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgb(var(--accent-soft)/0.8)] text-[rgb(var(--primary))] ring-1 ring-[rgb(var(--primary)/0.16)]">
                         <Ico className="h-5 w-5" />
                       </div>
 
@@ -696,7 +681,7 @@ export default function EbookPage() {
         {!loading && !error && ebook && (
           <div className="bg-[rgb(var(--primary-dark))] text-white">
             <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
-              <div className="grid md:grid-cols-[1.25fr_0.75fr] gap-8 items-start">
+              <div className={ebook.priceEUR === 0 ? "" : "grid md:grid-cols-[1.25fr_0.75fr] gap-8 items-start"}>
                 <div className="grid sm:grid-cols-2 gap-8">
                   <div>
                     <h3 className="text-xl font-semibold text-white">
@@ -747,47 +732,15 @@ export default function EbookPage() {
                   </div>
                 </div>
 
-                <div className="md:justify-self-end md:pt-1">
-                  {/* {ebook.buyUrl ? (
-                      <LeafBurstButton
-                        text={
-                          ebook.priceEUR
-                            ? copy.buyNow.replace("{price}", String(ebook.priceEUR))
-                            : copy.downloadNow
-                        }
-                        href=""
-                        onClick={() =>
-                          window.open(
-                            ebook.buyUrl!,
-                            "_blank",
-                            "noopener,noreferrer"
-                          )
-                        }
-                        buttonClassName={footerCtaClass}
-                      />
-                    ) : (
-                      <LeafBurstButton
-                        text={
-                          ebook.priceEUR
-                            ? copy.buyNow.replace("{price}", String(ebook.priceEUR))
-                            : copy.downloadNow
-                        }
-                        href="/contact"
-                        buttonClassName={footerCtaClass}
-                      />
-                    )} */}
-                  <LeafBurstButton
-                    text={copy.contactToBuy}
-                    href="/contact/form"
-                    buttonClassName={footerCtaClass}
-                  />
-                  {/* <p className="mt-2 text-white text-sm">
-                      Ασφαλής πληρωμή — Άμεση πρόσβαση.
-                    </p> */}
-                  <p className="mt-2 text-sm text-white">
-                    {copy.purchaseByContact}
-                  </p>
-                </div>
+                {ebook.priceEUR > 0 && (
+                  <div className="md:justify-self-end md:pt-1">
+                    <RequestButton key={ebook.id} item={{ type: "ebook", id: ebook.id, quantity: 1 }}
+                      label={requestLabel} className={footerCtaClass} />
+                    <p className="mt-2 text-sm text-white">
+                      {t.requests.notice}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -14,11 +14,11 @@ export default function SpotifyPodcast() {
           <span className="h-px w-8 bg-accent/50" />
         </div>
 
-        <h2 className="mt-2 text-xl md:text-2xl font-semibold text-slate-900">
+        <h2 className="mt-2 text-xl md:text-2xl font-semibold text-ink">
           Diet out of the Box
         </h2>
 
-        <p className="mt-2 text-sm md:text-base text-slate-600 leading-6">
+        <p className="mt-2 text-sm md:text-base text-muted leading-6">
           {t.home.podcast.description}
         </p>
       </div>

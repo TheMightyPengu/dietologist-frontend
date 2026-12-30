@@ -1,3 +1,4 @@
+import { adminFields, adminMessage } from "@/lib/admin-errors";
 import Head from "next/head";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/router";
@@ -23,15 +24,17 @@ export default function DashboardLoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
 
     const errors: ApiFieldErrors = {};
+    const en = router.locale === "en";
 
     if (!username.trim()) {
-      errors.username = ["Το username είναι υποχρεωτικό."];
+      errors.username = [en ? "Enter your username." : "Το username είναι υποχρεωτικό."];
     }
 
     if (!password.trim()) {
-      errors.password = ["Ο κωδικός είναι υποχρεωτικός."];
+      errors.password = [en ? "Enter your password." : "Ο κωδικός είναι υποχρεωτικός."];
     }
 
     setFieldErrors(errors);
@@ -61,9 +64,15 @@ export default function DashboardLoginPage() {
       const parsed = toApiError(error);
 
       if (parsed.status === 401) {
-        setGeneralError("Το username ή ο κωδικός είναι λανθασμένος.");
+        setGeneralError(en ? "Incorrect username or password." : "Το username ή ο κωδικός είναι λανθασμένος.");
+      } else if (parsed.status === 400 && Object.keys(parsed.fieldErrors).length) {
+        const fields = adminFields(parsed.fieldErrors, en);
+        setFieldErrors(fields);
+        const summary = Object.entries(fields).filter(([field]) => !["username", "password"].includes(field))
+          .flatMap(([, messages]) => messages).join(" ");
+        if (summary) setGeneralError(summary);
       } else {
-        setGeneralError(parsed.message);
+        setGeneralError(adminMessage(parsed, en));
       }
     } finally {
       setLoading(false);
@@ -78,9 +87,9 @@ export default function DashboardLoginPage() {
 
       <section className="min-h-[calc(100vh-120px)] flex items-center justify-center px-4 py-16">
         <div className="w-full max-w-md">
-          <div className="rounded-[36px] border border-[rgba(var(--border),0.9)] bg-white/75 p-8 shadow-[var(--shadow)] backdrop-blur-xl">
+          <div className="rounded-[36px] border border-[rgb(var(--border)/0.9)] bg-white/75 p-8 shadow-[var(--shadow)] backdrop-blur-xl">
             <div className="mb-8 text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(var(--accent-soft),0.9)] text-3xl shadow-sm">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[rgb(var(--accent-soft)/0.9)] text-3xl shadow-sm">
                 🌿
               </div>
 
@@ -176,6 +185,7 @@ export default function DashboardLoginPage() {
         </div>
         <GeneralErrorDialog
           open={Boolean(generalError)}
+          title={router.locale === "en" ? "Sign-in failed" : "Η σύνδεση απέτυχε"}
           message={generalError ?? ""}
           onClose={() => setGeneralError(null)}
         />

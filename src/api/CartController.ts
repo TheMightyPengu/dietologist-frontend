@@ -7,6 +7,7 @@ export type CartQuoteLine = CartItem & {
   unitPrice: number;
   lineTotal: number;
   seminarStartsAt: string | null;
+  seminarFormat: string | null;
 };
 
 export type CartQuote = {

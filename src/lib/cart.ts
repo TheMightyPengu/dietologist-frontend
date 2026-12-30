@@ -6,6 +6,12 @@ import { toApiError } from "@/api/_axios-client";
 export type CartType = "ceramic" | "ebook" | "seminar";
 export type CartReference = { type: CartType; id: number };
 export type CartItem = CartReference & { quantity: number };
+export const maxCartLines = 100;
+
+// Ceramics paused. Keep saved lines and historical item types intact.
+export function isRequestable(item: CartReference): boolean {
+  return item.type !== "ceramic";
+}
 
 export type CartProduct = {
   title: string;
@@ -24,8 +30,8 @@ export function cartHref({ type, id }: CartReference) {
   return `/seminars?seminar=${id}`;
 }
 
-export function isPaidPrice(price: unknown): price is number {
-  return typeof price === "number" && Number.isFinite(price) && price > 0;
+export function validPrice(price: unknown): price is number {
+  return typeof price === "number" && Number.isFinite(price) && price >= 0;
 }
 
 export function cartProductMissing(error: unknown) {
@@ -34,7 +40,7 @@ export function cartProductMissing(error: unknown) {
 }
 
 export function seminarAvailable(seminar: Pick<Seminar, "dateTime" | "price" | "isBookingAvailable">) {
-  return seminar.isBookingAvailable && isPaidPrice(seminar.price) && Date.parse(seminar.dateTime) > Date.now();
+  return seminar.isBookingAvailable && validPrice(seminar.price) && Date.parse(seminar.dateTime) > Date.now();
 }
 
 export async function loadCartProduct({ type, id }: CartReference): Promise<CartProduct> {
@@ -52,7 +58,7 @@ export async function loadCartProduct({ type, id }: CartReference): Promise<Cart
     const ebook = await EbooksApi.get(id);
     return {
       title: ebook.title, titleEn: ebook.titleEn, imageUrl: ebook.coverImageUrl,
-      price: ebook.price, limit: isPaidPrice(ebook.price) ? 1 : 0,
+      price: ebook.price, limit: validPrice(ebook.price) && ebook.price > 0 && Date.parse(ebook.publishedAt) <= Date.now() ? 1 : 0,
     };
   }
 

@@ -1,4 +1,6 @@
-import { useCallback, useState } from "react";
+import { useRouter } from "next/router";
+import { adminFields, adminMessage } from "@/lib/admin-errors";
+import { useCallback, useRef, useState } from "react";
 import {
   removeFieldError,
   toApiError,
@@ -9,9 +11,13 @@ import {
 type GeneralErrorState = {
   title: string;
   message: string;
+  retryable?: boolean;
 } | null;
 
-export function useFormErrors() {
+export function useFormErrors(inlineSummary = false) {
+  const router = useRouter();
+  const language = useRef(router.locale);
+  language.current = router.locale;
   const [fieldErrors, setFieldErrors] =
     useState<ApiFieldErrors>({});
 
@@ -44,7 +50,7 @@ export function useFormErrors() {
 
   const applyFrontendErrors = useCallback(
     (errors: ApiFieldErrors) => {
-      setFieldErrors(errors);
+      setFieldErrors(adminFields(errors, language.current === "en"));
       setGeneralError(null);
 
       return Object.keys(errors).length === 0;
@@ -55,33 +61,28 @@ export function useFormErrors() {
   const applyApiError = useCallback(
     (
       error: unknown,
-      fallbackMessage =
-        "Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας."
+      _fallbackMessage?: string
     ): ApiError => {
+      void _fallbackMessage;
+      const en = language.current === "en";
       const parsed = toApiError(error);
-
-      setFieldErrors(parsed.fieldErrors);
-
-      const hasFieldErrors =
-        Object.keys(parsed.fieldErrors).length > 0;
-
-      /*
-       * Validation errors appear under the fields.
-       * A popup is only shown when there is also a useful general error,
-       * or when no field-specific errors exist.
-       */
-      if (!hasFieldErrors || parsed.status !== 400) {
-        setGeneralError({
-          title: parsed.title,
-          message: parsed.message || fallbackMessage,
-        });
-      } else {
+      const fields = adminFields(parsed.fieldErrors, en);
+      setFieldErrors(fields);
+      const summary = Object.values(fields).flat().join("\n");
+      if (parsed.status === 401 || (parsed.status === 400 && summary && inlineSummary)) {
         setGeneralError(null);
+      } else {
+        setGeneralError({
+          retryable: parsed.code !== "already_saved" && ![403, 404, 409, 413, 415].includes(parsed.status),
+          title: parsed.code === "already_saved"
+            ? (en ? "Already saved" : "Έχει ήδη αποθηκευτεί")
+            : (en ? "Please review" : "Ελέγξτε τα στοιχεία"),
+          message: parsed.status === 400 && summary ? summary : adminMessage(parsed, en),
+        });
       }
-
       return parsed;
     },
-    []
+    [inlineSummary]
   );
 
   const showGeneralError = useCallback(

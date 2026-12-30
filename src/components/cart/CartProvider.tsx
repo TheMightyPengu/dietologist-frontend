@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { cartKey, type CartItem, type CartReference } from "@/lib/cart";
+import { cartKey, isRequestable, maxCartLines, type CartItem, type CartReference } from "@/lib/cart";
 
 const storageKey = "dietologist.cart";
 const maxQuantity = 2_147_483_647;
@@ -37,6 +37,7 @@ type CartState = {
   update: (reference: CartReference, quantity: number, limit: number) => void;
   remove: (reference: CartReference) => void;
   clear: () => void;
+  removeSubmitted: (submitted: CartItem[]) => void;
 };
 
 const CartContext = createContext<CartState | null>(null);
@@ -46,6 +47,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const current = useRef<CartItem[]>([]);
+  // Keep the full cart in storage, including items temporarily hidden from customers.
+  const visibleItems = items.filter(isRequestable);
 
   useEffect(() => {
     function load(raw: string | null) {
@@ -81,8 +84,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   function add(reference: CartReference, quantity: number, limit: number) {
+    if (!isRequestable(reference)) return false;
     const key = cartKey(reference);
     const prior = current.current.find((item) => cartKey(item) === key);
+    if (!prior && current.current.filter(isRequestable).length >= maxCartLines) return false;
     const total = (prior?.quantity ?? 0) + quantity;
     const maximum = reference.type === "ceramic" ? limit : Math.min(1, limit);
     if (!ready || !Number.isSafeInteger(quantity) || quantity < 1 || total > maximum) return false;
@@ -94,6 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   function update(reference: CartReference, quantity: number, limit: number) {
+    if (!isRequestable(reference)) return;
     if (!ready || reference.type !== "ceramic" || !Number.isInteger(quantity) || quantity < 1 || quantity > limit) return;
     const key = cartKey(reference);
     save(current.current.map((item) => cartKey(item) === key ? { ...item, quantity } : item));
@@ -101,12 +107,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider value={{
-      ready, storageUnavailable, items,
-      count: items.reduce((total, item) => total + item.quantity, 0),
-      quantityOf: (reference) => items.find((item) => cartKey(item) === cartKey(reference))?.quantity ?? 0,
+      ready, storageUnavailable, items: visibleItems,
+      count: visibleItems.reduce((total, item) => total + item.quantity, 0),
+      quantityOf: (reference) => visibleItems.find((item) => cartKey(item) === cartKey(reference))?.quantity ?? 0,
       add, update,
       remove: (reference) => save(current.current.filter((item) => cartKey(item) !== cartKey(reference))),
-      clear: () => save([]),
+      clear: () => save(current.current.filter(item => !isRequestable(item))),
+      removeSubmitted: (submitted) => {
+        const quantities = new Map(submitted.map(item => [cartKey(item), item.quantity]));
+        save(current.current.flatMap(item => {
+          const submittedQuantity = quantities.get(cartKey(item));
+          if (!submittedQuantity || item.quantity < submittedQuantity) return [item];
+          return item.quantity === submittedQuantity ? [] : [{ ...item, quantity: item.quantity - submittedQuantity }];
+        }));
+      },
     }}>
       {children}
     </CartContext.Provider>

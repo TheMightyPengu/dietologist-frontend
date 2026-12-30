@@ -35,7 +35,7 @@ export default function HomePage() {
   const R_BIG = "rounded-3xl";
   const R_CARD = "rounded-2xl";
   const SH_CARD = "shadow-[0_14px_34px_rgba(15,23,42,0.08)]";
-  const SH_CTA = "shadow-[0_18px_46px_rgba(122,122,196,0.26)]";
+  const SH_CTA = "shadow-[0_18px_46px_rgb(var(--primary)/0.26)]";
   const FOCUS =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
@@ -230,7 +230,7 @@ export default function HomePage() {
 
           <div className="md:col-span-5">
             <div>
-              <div className="ml-auto w-full max-w-[350px] overflow-hidden rounded-3xl bg-white ring-1 ring-accent/25 shadow-sm">
+              <div className="ml-auto w-full max-w-[350px] overflow-hidden rounded-3xl bg-surface ring-1 ring-accent/25 shadow-sm">
                 <Image
                   src={
                     mainPage?.bioPictureUrl?.trim() ||
@@ -337,7 +337,7 @@ export default function HomePage() {
       <SpotifyPodcast />
 
       <SectionReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 pt-8 md:pt-12">
-        <h3 className="text-center text-xl md:text-2xl font-semibold text-slate-900">
+        <h3 className="text-center text-xl md:text-2xl font-semibold text-ink">
           {localize(mainPage?.smallCardsSectionTitle, mainPage?.smallCardsSectionTitleEn).trim() || t.home.outcomes.title}
         </h3>
 
@@ -377,7 +377,7 @@ export default function HomePage() {
             <div
               key={c.alt}
               className={[
-                "overflow-hidden bg-white/70 ring-1 ring-accent/20",
+                "overflow-hidden bg-surface/70 ring-1 ring-accent/20",
                 R_BIG,
                 SH_CARD,
               ].join(" ")}
@@ -385,7 +385,7 @@ export default function HomePage() {
               <div className="p-6 pb-0">
                 <div
                   className={[
-                    "overflow-hidden bg-white ring-1 ring-accent/15",
+                    "overflow-hidden bg-surface ring-1 ring-accent/15",
                     R_CARD,
                     SH_CARD,
                     "aspect-[4/3]",
@@ -403,11 +403,11 @@ export default function HomePage() {
               </div>
 
               <div className="px-6 py-6 text-center">
-                <p className="m-0 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <p className="m-0 text-xs font-semibold tracking-wide text-muted uppercase">
                   {c.label}
                 </p>
 
-                <p className="mt-2 mb-0 text-base sm:text-[17px] leading-7 font-medium text-slate-800">
+                <p className="mt-2 mb-0 text-base sm:text-[17px] leading-7 font-medium text-ink">
                   {c.text}
                 </p>
               </div>
@@ -420,21 +420,21 @@ export default function HomePage() {
         <div
           className={[
             R_BIG,
-            "bg-white",
+            "bg-surface",
             "ring-1 ring-accent/30",
             SH_CARD,
-            "bg-[radial-gradient(1200px_400px_at_20%_0%,rgba(164,199,126,0.18),transparent_60%),radial-gradient(900px_320px_at_90%_10%,rgba(122,122,196,0.14),transparent_55%)]",
+            "bg-[radial-gradient(1200px_400px_at_20%_0%,rgb(var(--accent)/0.18),transparent_60%),radial-gradient(900px_320px_at_90%_10%,rgb(var(--primary)/0.14),transparent_55%)]",
             "px-6 py-10 md:px-12 md:py-12",
           ].join(" ")}
         >
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="max-w-2xl">
-              <h2 className="text-2xl md:text-3xl font-semibold text-slate-900">
+              <h2 className="text-2xl md:text-3xl font-semibold text-ink">
                 {localize(mainPage?.newsletterTitle, mainPage?.newsletterTitleEn)}
               </h2>
               <RichHtmlRenderer
                 html={localize(mainPage?.newsletterDetails, mainPage?.newsletterDetailsEn)}
-                className="mt-2 text-slate-700 leading-7"
+                className="mt-2 text-ink/85 leading-7"
               />
             </div>
 
@@ -455,7 +455,7 @@ export default function HomePage() {
                   className={[
                     "inline-flex items-center justify-center",
                     R_CARD,
-                    "px-6 py-3 font-semibold text-white",
+                    "px-6 py-3 font-semibold text-button-text",
                     "bg-primary ring-1 ring-primary/20",
                     SH_CTA,
                     "hover:opacity-95 transition",
@@ -471,7 +471,7 @@ export default function HomePage() {
                     "inline-flex items-center justify-center",
                     R_CARD,
                     "px-6 py-3 font-medium",
-                    "bg-white/80 text-primary hover:text-accent",
+                    "bg-surface/80 text-primary hover:text-accent",
                     "ring-1 ring-accent/35 hover:bg-accent/10",
                     "transition",
                     FOCUS,
@@ -502,7 +502,7 @@ export default function HomePage() {
             <div
               className={[
                 R_BIG,
-                "bg-white ring-1 ring-accent/25",
+                "bg-surface ring-1 ring-accent/25",
                 "shadow-[0_22px_70px_rgba(0,0,0,0.20)]",
                 "max-h-[calc(100dvh-2rem)] overflow-y-auto",
               ].join(" ")}
@@ -510,13 +510,13 @@ export default function HomePage() {
               <div className="p-5 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-lg sm:text-xl font-semibold text-slate-900">
+                    <h3 className="text-lg sm:text-xl font-semibold text-ink">
                       {nlStep === "form"
                         ? t.home.newsletter.modal.formTitle
                         : t.home.newsletter.modal.successTitle}
                     </h3>
 
-                    <p className="mt-1 text-sm text-slate-700">
+                    <p className="mt-1 text-sm text-ink/85">
                       {nlStep === "form"
                         ? t.home.newsletter.modal.formDescription
                         : t.home.newsletter.modal.successDescription}
@@ -526,8 +526,8 @@ export default function HomePage() {
                   <button
                     onClick={closeNewsletterModal}
                     className={[
-                      "rounded-full bg-white px-3 py-1.5 text-sm font-medium",
-                      "ring-1 ring-slate-200 hover:ring-slate-300 transition",
+                      "rounded-full bg-surface px-3 py-1.5 text-sm font-medium",
+                      "ring-1 ring-theme-border hover:ring-muted/50 transition",
                       FOCUS,
                     ].join(" ")}
                   >
@@ -536,7 +536,7 @@ export default function HomePage() {
                 </div>
 
                 {nlError && (
-                  <div className="mt-4 rounded-2xl bg-white ring-1 ring-rose-200 px-4 py-3 text-sm text-rose-700">
+                  <div className="mt-4 rounded-2xl bg-surface ring-1 ring-rose-200 px-4 py-3 text-sm text-rose-700">
                     {nlError}
                   </div>
                 )}
@@ -544,7 +544,7 @@ export default function HomePage() {
                 {nlStep === "form" && (
                   <form onSubmit={submitNewsletter} className="mt-5 space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">
+                      <label className="block text-sm font-medium text-ink/85">
                         {t.home.newsletter.modal.fullName}
                       </label>
 
@@ -557,8 +557,8 @@ export default function HomePage() {
                           "mt-1 w-full",
                           R_CARD,
                           "px-4 py-3 transition",
-                          "bg-white ring-1 ring-accent/25 hover:bg-accent/10",
-                          "text-slate-800",
+                          "bg-surface ring-1 ring-accent/25 hover:bg-accent/10",
+                          "text-ink",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
                         ].join(" ")}
                         placeholder={
@@ -569,7 +569,7 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">
+                      <label className="block text-sm font-medium text-ink/85">
                         {t.home.newsletter.modal.email}
                       </label>
 
@@ -583,8 +583,8 @@ export default function HomePage() {
                           "mt-1 w-full",
                           R_CARD,
                           "px-4 py-3 transition",
-                          "bg-white ring-1 ring-accent/25 hover:bg-accent/10",
-                          "text-slate-800",
+                          "bg-surface ring-1 ring-accent/25 hover:bg-accent/10",
+                          "text-ink",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
                         ].join(" ")}
                         placeholder={t.home.newsletter.modal.emailPlaceholder}
@@ -600,7 +600,7 @@ export default function HomePage() {
                           "inline-flex items-center justify-center",
                           R_CARD,
                           "px-5 py-3 font-semibold transition",
-                          "bg-primary text-white ring-1 ring-primary/20",
+                          "bg-primary text-button-text ring-1 ring-primary/20",
                           nlLoading
                             ? "opacity-70 cursor-wait"
                             : SH_CTA + " hover:opacity-95",
@@ -619,7 +619,7 @@ export default function HomePage() {
                           "inline-flex items-center justify-center",
                           R_CARD,
                           "px-5 py-3 font-medium transition",
-                          "bg-white text-primary hover:text-accent",
+                          "bg-surface text-primary hover:text-accent",
                           "ring-1 ring-accent/35 hover:bg-accent/10",
                           FOCUS,
                         ].join(" ")}
@@ -632,7 +632,7 @@ export default function HomePage() {
 
                 {nlStep === "done" && (
                   <div className="mt-5 space-y-4">
-                    <div className="rounded-2xl bg-white ring-1 ring-accent/20 p-4 text-sm text-slate-700">
+                    <div className="rounded-2xl bg-surface ring-1 ring-accent/20 p-4 text-sm text-ink/85">
                       {t.home.newsletter.modal.successPrefix}{" "}
                       <span className="font-semibold">{nlForm.email}</span>.
                     </div>
@@ -644,13 +644,13 @@ export default function HomePage() {
                         "w-full inline-flex items-center justify-center",
                         R_CARD,
                         "px-5 py-3 font-semibold transition",
-                        "bg-primary text-white ring-1 ring-primary/20",
+                        "bg-primary text-button-text ring-1 ring-primary/20",
                         SH_CTA + " hover:opacity-95",
                         FOCUS,
                       ].join(" ")}
                     />
 
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted">
                       {t.home.newsletter.modal.privacy}
                     </p>
                   </div>

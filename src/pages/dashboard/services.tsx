@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -17,6 +18,7 @@ import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
   addValidationError,
   errorInputClass,
+  checkPair, RICH_TEXT_LIMIT, validAmount, validDuration,
   validateImageFile,
 } from "@/lib/form-validation";
 import type { ApiFieldErrors } from "@/api/_axios-client";
@@ -31,7 +33,7 @@ const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({
 }) => (
   <div
     className={cx(
-      "rounded-2xl bg-white/80 backdrop-blur-sm shadow-sm border border-[rgba(var(--border),0.8)]",
+      "rounded-2xl bg-white/80 backdrop-blur-sm shadow-sm border border-[rgb(var(--border)/0.8)]",
       className,
     )}
   >
@@ -59,15 +61,11 @@ type ProvidedServiceDraft = ProvidedServicesGetDto & {
 function validateService(value: ProvidedServicesPostDto): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
 
-  if (!value.title.trim()) {
-    addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
-  }
+  checkPair(errors, "title", value.title, value.titleEn, 300);
+  checkPair(errors, "category", value.category, value.categoryEn, 100);
+  checkPair(errors, "description", value.description, value.descriptionEn, RICH_TEXT_LIMIT);
 
-  if (!value.category.trim()) {
-    addValidationError(errors, "category", "Η κατηγορία είναι υποχρεωτική.");
-  }
-
-  if (Number(value.duration) <= 0) {
+  if (!validDuration(Number(value.duration))) {
     addValidationError(
       errors,
       "duration",
@@ -75,11 +73,11 @@ function validateService(value: ProvidedServicesPostDto): ApiFieldErrors {
     );
   }
 
-  if (Number(value.priceIncludingVAT) < 0) {
+  if (!validAmount(Number(value.priceIncludingVAT))) {
     addValidationError(
       errors,
       "priceIncludingVAT",
-      "Η τιμή δεν μπορεί να είναι αρνητική.",
+      "Το κόστος δεν μπορεί να είναι αρνητικό.",
     );
   }
 
@@ -113,20 +111,23 @@ export default function ManagementServicesPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const loadVersion = useRef(0);
   const loadServices = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const data = await ProvidedServicesApi.list();
+      if (version !== loadVersion.current) return;
       setAll(data);
 
       setActiveCategory((current) => current || data[0]?.category || "");
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       applyPageApiError(error, "Δεν ήταν δυνατή η φόρτωση των υπηρεσιών.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [applyPageApiError]);
 
@@ -189,9 +190,6 @@ export default function ManagementServicesPage() {
       setCreateModalOpen(false);
       setCreateForm(EMPTY_CREATE_FORM);
       setToast("Δημιουργήθηκε η υπηρεσία.");
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setCreating(false);
     }
@@ -214,14 +212,10 @@ export default function ManagementServicesPage() {
         imageAssetId: service.imageFile ? null : (service.imageAssetId ?? null),
       };
 
-      await ProvidedServicesApi.update(service.id, payload);
+      const fresh = await ProvidedServicesApi.update(service.id, payload);
 
-      const fresh = await ProvidedServicesApi.get(service.id);
       setAll((prev) => prev.map((x) => (x.id === service.id ? fresh : x)));
       setToast("Αποθηκεύτηκε.");
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setBusyId(null);
     }
@@ -242,7 +236,7 @@ export default function ManagementServicesPage() {
       await ProvidedServicesApi.remove(id);
 
       const remaining = all.filter((x) => x.id !== id);
-      setAll(remaining);
+      setAll(current => current.filter(x => x.id !== id));
 
       setActiveCategory((prev) => {
         if (remaining.some((x) => x.category === prev)) return prev;
@@ -251,7 +245,6 @@ export default function ManagementServicesPage() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       applyPageApiError(error, "Δεν ήταν δυνατή η διαγραφή της υπηρεσίας.");
     } finally {
@@ -313,7 +306,7 @@ export default function ManagementServicesPage() {
                         className={cx(
                           "px-3 md:px-4 py-2 rounded-full text-sm font-medium transition",
                           sel
-                            ? "bg-[rgb(var(--primary))] text-white"
+                            ? "bg-[rgb(var(--primary))] text-button-text"
                             : "bg-white border border-slate-200 hover:border-[rgb(var(--primary))]",
                         )}
                       >
@@ -330,8 +323,9 @@ export default function ManagementServicesPage() {
 
               <button
                 type="button"
+                disabled={loading || creating || busyId !== null}
                 onClick={openCreateModal}
-                className="rounded-full px-4 py-2 text-sm font-semibold transition bg-[rgb(var(--primary))] text-white hover:shadow"
+                className="rounded-full px-4 py-2 text-sm font-semibold transition bg-[rgb(var(--primary))] text-button-text hover:shadow"
               >
                 Νέα υπηρεσία
               </button>
@@ -352,7 +346,7 @@ export default function ManagementServicesPage() {
                 <ServiceEditorCard
                   key={svc.id}
                   svc={svc}
-                  busy={busyId === svc.id}
+                  busy={busyId !== null || creating}
                   onSave={handleSave}
                   onDelete={handleDelete}
                 />
@@ -407,7 +401,7 @@ function CreateServiceModal({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   const [language, setLanguage] = useState<ContentLanguage>("el");
   const saveGuard = useBilingualSaveGuard(setLanguage);
@@ -464,15 +458,15 @@ function CreateServiceModal({
           </button>
         </div>
 
-        <div className="space-y-5 px-5 py-5" data-bilingual-form tabIndex={-1}>
-          <ContentLanguageSwitch value={language} onChange={setLanguage} />
+        <div className="space-y-5 px-5 py-5" data-admin-editor={saveGuard.editorId} inert={creating} data-bilingual-form tabIndex={-1}>
+          <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700">
                 Τίτλος{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -484,23 +478,24 @@ function CreateServiceModal({
                     [language === "el" ? "title" : "titleEn"]: e.target.value,
                   }));
 
-                  clearFieldError("title");
+                  clearFieldError(language === "el" ? "title" : "titleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.title),
+                  Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                   "mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? form.title : form.titleEn ?? "").length} / 300</small>
 
-              <FormFieldError errors={fieldErrors.title} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
                 Κατηγορία{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -512,15 +507,16 @@ function CreateServiceModal({
                     [language === "el" ? "category" : "categoryEn"]: e.target.value,
                   }));
 
-                  clearFieldError("category");
+                  clearFieldError(language === "el" ? "category" : "categoryEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.category),
+                  Boolean(fieldErrors[language === "el" ? "category" : "categoryEn"]),
                   "mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? form.category : form.categoryEn ?? "").length} / 100</small>
 
-              <FormFieldError errors={fieldErrors.category} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "category" : "categoryEn"]} />
             </div>
 
             <div>
@@ -554,7 +550,7 @@ function CreateServiceModal({
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                Τιμή με ΦΠΑ{" "}
+                Κόστος με ΦΠΑ{" "}
                 <span className="text-rose-600" aria-hidden="true">
                   *
                 </span>
@@ -622,15 +618,19 @@ function CreateServiceModal({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
-              Περιγραφή
+              Περιγραφή {language === "el" && <span className="text-rose-600">*</span>}
             </label>
 
-            <RichTextEditor
+            <RichTextEditor key={language}
               value={language === "el" ? form.description : form.descriptionEn ?? ""}
-              onChange={(html) => setForm((d) => ({ ...d, [language === "el" ? "description" : "descriptionEn"]: html }))}
+              onChange={(html) => {
+                  setForm((d) => ({ ...d, [language === "el" ? "description" : "descriptionEn"]: html }));
+                  clearFieldError(language === "el" ? "description" : "descriptionEn");
+                }}
               placeholder="Γράψε την περιγραφή της υπηρεσίας..."
               minHeight={180}
             />
+              <FormFieldError errors={fieldErrors[language === "el" ? "description" : "descriptionEn"]} />
           </div>
 
           {false && <EnglishServiceFields
@@ -670,8 +670,8 @@ function CreateServiceModal({
             className={cx(
               "rounded-full px-4 py-2 text-sm font-semibold transition",
               creating
-                ? "bg-[rgba(var(--primary),0.7)] text-white cursor-wait"
-                : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                ? "bg-[rgb(var(--primary)/0.7)] text-button-text cursor-wait"
+                : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
             )}
           >
             {creating ? "Δημιουργία…" : "Δημιουργία υπηρεσίας"}
@@ -683,7 +683,7 @@ function CreateServiceModal({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={submitCreateForm}
+        onRetry={generalError?.retryable !== false && submitCreateForm}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </div>
@@ -718,10 +718,13 @@ function ServiceEditorCard({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   async function performSaveService() {
     const payload: ProvidedServicesPostDto = {
+      categoryEn: draft.categoryEn,
+      titleEn: draft.titleEn,
+      descriptionEn: draft.descriptionEn,
       category: draft.category,
       duration: draft.duration,
       title: draft.title,
@@ -782,6 +785,7 @@ function ServiceEditorCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={busy}
             onClick={() => setOpen((o) => !o)}
             className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
           >
@@ -800,15 +804,15 @@ function ServiceEditorCard({
       </div>
 
       {open && (
-        <div className="mt-5 space-y-6" data-bilingual-form tabIndex={-1}>
-          <ContentLanguageSwitch value={language} onChange={setLanguage} />
+        <div className="mt-5 space-y-6" data-admin-editor={saveGuard.editorId} inert={busy} data-bilingual-form tabIndex={-1}>
+          <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700">
                 Τίτλος{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -821,23 +825,24 @@ function ServiceEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("title");
+                  clearFieldError(language === "el" ? "title" : "titleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.title),
+                  Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                   "mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 300</small>
 
-              <FormFieldError errors={fieldErrors.title} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
                 Κατηγορία{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -850,15 +855,16 @@ function ServiceEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("category");
+                  clearFieldError(language === "el" ? "category" : "categoryEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.category),
+                  Boolean(fieldErrors[language === "el" ? "category" : "categoryEn"]),
                   "mt-1 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.category : draft.categoryEn ?? "").length} / 100</small>
 
-              <FormFieldError errors={fieldErrors.category} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "category" : "categoryEn"]} />
             </div>
 
             <div>
@@ -892,7 +898,7 @@ function ServiceEditorCard({
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                Τιμή με ΦΠΑ{" "}
+                Κόστος με ΦΠΑ{" "}
                 <span className="text-rose-600" aria-hidden="true">
                   *
                 </span>
@@ -944,6 +950,7 @@ function ServiceEditorCard({
                 )}
               />
 
+              <FormFieldError errors={[...(fieldErrors.imageFile ?? []), ...(fieldErrors.imageAssetId ?? [])]} />
               {draft.imageFile ? (
                 <p className="mt-2 text-xs text-slate-500">
                   Νέα εικόνα: {draft.imageFile.name}
@@ -983,18 +990,20 @@ function ServiceEditorCard({
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
-              Περιγραφή
+              Περιγραφή {language === "el" && <span className="text-rose-600">*</span>}
             </label>
 
-            <RichTextEditor
+            <RichTextEditor key={language}
               value={language === "el" ? draft.description : draft.descriptionEn ?? ""}
               onChange={(html) => {
-                setDraft((d) => ({ ...d, [language === "el" ? "description" : "descriptionEn"]: html }));
+                clearFieldError(language === "el" ? "description" : "descriptionEn");
+                  setDraft((d) => ({ ...d, [language === "el" ? "description" : "descriptionEn"]: html }));
                 setLocalizedDirty(true);
               }}
               placeholder="Γράψε την περιγραφή της υπηρεσίας..."
               minHeight={200}
             />
+              <FormFieldError errors={fieldErrors[language === "el" ? "description" : "descriptionEn"]} />
           </div>
 
           {false && <EnglishServiceFields
@@ -1024,8 +1033,8 @@ function ServiceEditorCard({
               className={cx(
                 "rounded-full px-4 py-2 text-sm font-semibold transition",
                 busy
-                  ? "bg-[rgba(var(--primary),0.7)] text-white cursor-wait"
-                  : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                  ? "bg-[rgb(var(--primary)/0.7)] text-button-text cursor-wait"
+                  : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
               )}
             >
               {busy ? "Αποθήκευση…" : "Αποθήκευση"}
@@ -1055,7 +1064,7 @@ function ServiceEditorCard({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={saveService}
+        onRetry={generalError?.retryable !== false && saveService}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>

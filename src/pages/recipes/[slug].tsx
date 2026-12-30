@@ -190,7 +190,7 @@ export default function RecipePage({ recipe }: PageProps) {
         <div className="mb-4">
           <Link
             href="/recipes"
-            className="inline-flex items-center gap-2 rounded-xl bg-white/70 px-3 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-200 hover:bg-white transition focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
+            className="inline-flex items-center gap-2 rounded-xl bg-surface/70 px-3 py-2 text-sm font-medium text-ink ring-1 ring-theme-border hover:bg-surface transition focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
           >
             <span aria-hidden>←</span>
             {t.recipes.detail.back}
@@ -198,9 +198,9 @@ export default function RecipePage({ recipe }: PageProps) {
         </div>
 
         <header className="mb-7">
-          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             {categoryLabel ? (
-              <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white/95">
+              <span className="inline-flex items-center rounded-full bg-primary px-3 py-1 text-xs font-semibold text-button-text/95">
                 {categoryLabel}
               </span>
             ) : null}
@@ -212,7 +212,7 @@ export default function RecipePage({ recipe }: PageProps) {
                   <span>{t.recipes.detail.published}: {formattedDate}</span>
                 </span>
 
-                <span className="text-slate-300" aria-hidden>
+                <span className="text-theme-border" aria-hidden>
                   •
                 </span>
               </>
@@ -224,12 +224,12 @@ export default function RecipePage({ recipe }: PageProps) {
             </span>
           </div>
 
-          <h1 className="mt-2 max-w-[22ch] text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1] text-slate-900">
+          <h1 className="mt-2 max-w-[22ch] text-3xl md:text-4xl font-semibold tracking-tight leading-[1.1] text-ink">
             {recipe.title}
           </h1>
 
           {recipe.description ? (
-            <div className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-700">
+            <div className="mt-4 max-w-3xl text-lg leading-relaxed text-ink/85">
               <RichHtmlRenderer
                 html={recipe.description}
                 className="recipe-rich-description"
@@ -239,7 +239,7 @@ export default function RecipePage({ recipe }: PageProps) {
         </header>
 
         {recipeImageUrl ? (
-          <div className="relative overflow-hidden rounded-3xl bg-slate-100 shadow-[0_18px_45px_rgba(15,23,42,0.12)]">
+          <div className="relative overflow-hidden rounded-3xl bg-surface-soft shadow-[0_18px_45px_rgba(15,23,42,0.12)]">
             <div className="relative aspect-[16/9]">
               <Image
                 src={recipeImageUrl}
@@ -255,49 +255,49 @@ export default function RecipePage({ recipe }: PageProps) {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[320px_1fr]">
           <aside className="space-y-6">
-            <section className="min-w-0 rounded-3xl bg-white/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgba(164,199,126,0.12)] sm:p-6">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+            <section className="min-w-0 rounded-3xl bg-surface/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgb(var(--accent)/0.12)] sm:p-6">
+              <h2 className="text-xl font-semibold tracking-tight text-ink">
                 {t.recipes.detail.ingredients}
               </h2>
 
               {recipe.ingredients.trim() ? (
                 <RichHtmlRenderer
                   html={recipe.ingredients}
-                  className="recipe-rich-content mt-4 text-slate-700"
+                  className="recipe-rich-content mt-4 text-ink/85"
                 />
               ) : (
-                <p className="mt-4 text-sm text-slate-600">
+                <p className="mt-4 text-sm text-muted">
                   {t.recipes.detail.noIngredients}
                 </p>
               )}
             </section>
 
-            <section className="min-w-0 rounded-3xl bg-white/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgba(164,199,126,0.12)] sm:p-6">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+            <section className="min-w-0 rounded-3xl bg-surface/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgb(var(--accent)/0.12)] sm:p-6">
+              <h2 className="text-xl font-semibold tracking-tight text-ink">
                 {t.recipes.detail.information}
               </h2>
 
               <dl className="mt-4 space-y-3 text-sm">
                 {categoryLabel ? (
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-500">{t.recipes.detail.category}</dt>
-                    <dd className="font-medium text-slate-800">
+                    <dt className="text-muted">{t.recipes.detail.category}</dt>
+                    <dd className="font-medium text-ink">
                       {categoryLabel}
                     </dd>
                   </div>
                 ) : null}
 
                 <div className="flex items-center justify-between gap-4">
-                  <dt className="text-slate-500">{t.recipes.detail.time}</dt>
-                  <dd className="font-medium text-slate-800">
+                  <dt className="text-muted">{t.recipes.detail.time}</dt>
+                  <dd className="font-medium text-ink">
                     {formatMin(recipe.minutes, t.recipes.filters.hourShort)}
                   </dd>
                 </div>
 
                 {formattedDate ? (
                   <div className="flex items-center justify-between gap-4">
-                    <dt className="text-slate-500">{t.recipes.detail.date}</dt>
-                    <dd className="font-medium text-slate-800">
+                    <dt className="text-muted">{t.recipes.detail.date}</dt>
+                    <dd className="font-medium text-ink">
                       {formattedDate}
                     </dd>
                   </div>
@@ -306,8 +306,8 @@ export default function RecipePage({ recipe }: PageProps) {
             </section>
           </aside>
 
-          <section className="min-w-0 rounded-3xl bg-white/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgba(164,199,126,0.12)] sm:p-6 md:p-8">
-            <h2 className="mb-5 text-2xl md:text-3xl font-semibold tracking-tight text-slate-900">
+          <section className="min-w-0 rounded-3xl bg-surface/85 p-4 ring-1 ring-accent/20 shadow-[0_12px_35px_rgb(var(--accent)/0.12)] sm:p-6 md:p-8">
+            <h2 className="mb-5 text-2xl md:text-3xl font-semibold tracking-tight text-ink">
               {t.recipes.detail.instructions}
             </h2>
 
@@ -317,7 +317,7 @@ export default function RecipePage({ recipe }: PageProps) {
                 className="recipe-rich-content"
               />
             ) : (
-              <p className="text-slate-600">
+              <p className="text-muted">
                 {t.recipes.detail.noInstructions}
               </p>
             )}

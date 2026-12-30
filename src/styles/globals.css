@@ -3,24 +3,24 @@
 :root {
   /* Brand palette */
   --primary: 105 133 86;
-  --primary-dark: 63 88 52;
+  --primary-dark: 79 100 65;
   --accent: 198 139 92;
-  --accent-soft: 226 238 217;
-  --warm: 244 226 198;
+  --accent-soft: 239 223 207;
+  --warm: 229 202 177;
 
   /* Neutrals */
   --bg: 251 247 239;
-  --surface: 255 255 255;
-  --surface-soft: 247 241 231;
+  --surface: 254 254 252;
+  --surface-soft: 253 251 247;
   --ink: 35 49 35;
-  --muted: 103 116 96;
-  --border: 222 231 214;
+  --muted: 121 128 117;
+  --border: 221 219 210;
 
   /* Additional editable colors */
   --button-text: 255 255 255;
-  --background-gradient-one: 223 234 203;
-  --background-gradient-two: 200 217 176;
-  --background-gradient-three: 240 220 192;
+  --background-gradient-one: 233 233 221;
+  --background-gradient-two: 222 224 208;
+  --background-gradient-three: 243 230 215;
 
   /* Role tokens */
   --link: var(--primary);
@@ -33,8 +33,8 @@
   /* Component tokens */
   --radius: 24px;
   --radius-lg: 36px;
-  --shadow: 0 18px 45px rgba(63, 88, 52, 0.10);
-  --shadow-soft: 0 8px 24px rgba(63, 88, 52, 0.08);
+  --shadow: 0 18px 45px rgb(var(--primary-dark) / 0.10);
+  --shadow-soft: 0 8px 24px rgb(var(--primary-dark) / 0.08);
 }
 
 /* === BASE === */
@@ -59,17 +59,17 @@ body {
   background:
     radial-gradient(
       circle at 8% 10%,
-      rgba(var(--background-gradient-one), 0.75),
+      rgb(var(--background-gradient-one) / 0.75),
       transparent 32%
     ),
     radial-gradient(
       circle at 92% 35%,
-      rgba(var(--background-gradient-two), 0.55),
+      rgb(var(--background-gradient-two) / 0.55),
       transparent 30%
     ),
     radial-gradient(
       circle at 45% 95%,
-      rgba(var(--background-gradient-three), 0.55),
+      rgb(var(--background-gradient-three) / 0.55),
       transparent 34%
     ),
     rgb(var(--bg));
@@ -100,7 +100,7 @@ p {
 
 .navbar-link {
   position: relative;
-  color: rgba(var(--ink), 0.72);
+  color: rgb(var(--ink) / 0.72);
   text-decoration: none;
   transition: color 0.2s ease;
 }
@@ -134,7 +134,7 @@ a.no-hover-underline:hover::after {
 /* === FOCUS / FORMS === */
 
 :where(button, input, textarea, select, summary):focus-visible {
-  outline: 3px solid rgba(var(--focus), 0.35);
+  outline: 3px solid rgb(var(--focus) / 0.35);
   outline-offset: 3px;
   border-radius: 12px;
 }
@@ -142,19 +142,19 @@ a.no-hover-underline:hover::after {
 input,
 textarea,
 select {
-  border: 1px solid rgba(var(--border), 1);
+  border: 1px solid rgb(var(--border) / 1);
   border-radius: 16px;
   padding: 0.75rem 1rem;
-  background: rgba(var(--surface), 0.9);
+  background: rgb(var(--surface) / 0.9);
   color: rgb(var(--ink));
-  box-shadow: 0 4px 14px rgba(63, 88, 52, 0.04);
+  box-shadow: 0 4px 14px rgb(var(--primary-dark) / 0.04);
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: rgba(var(--primary), 0.75);
-  box-shadow: 0 0 0 4px rgba(var(--primary), 0.12);
+  border-color: rgb(var(--primary) / 0.75);
+  box-shadow: 0 0 0 4px rgb(var(--primary) / 0.12);
   outline: none;
 }
 
@@ -167,8 +167,8 @@ select:focus {
 }
 
 .section-soft {
-  background: rgba(var(--surface), 0.52);
-  border: 1px solid rgba(var(--border), 0.7);
+  background: rgb(var(--surface) / 0.52);
+  border: 1px solid rgb(var(--border) / 0.7);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   backdrop-filter: blur(14px);
@@ -180,8 +180,8 @@ select:focus {
 .card,
 .service-card,
 .feature-card {
-  background: rgba(var(--surface), 0.82);
-  border: 1px solid rgba(var(--border), 0.9);
+  background: rgb(var(--surface) / 0.82);
+  border: 1px solid rgb(var(--border) / 0.9);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   padding: 1.5rem;
@@ -194,23 +194,23 @@ select:focus {
 .feature-card:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow);
-  border-color: rgba(var(--primary), 0.28);
+  border-color: rgb(var(--primary) / 0.28);
   transition: all 0.22s ease;
 }
 
 /* === ACCENT CARDS === */
 
 .card-accent {
-  border-left: 6px solid rgba(var(--primary), 0.85);
+  border-left: 6px solid rgb(var(--primary) / 0.85);
   padding-left: 1.25rem;
 }
 
 .card-primary {
-  border-left-color: rgba(var(--primary-dark), 0.9);
+  border-left-color: rgb(var(--primary-dark) / 0.9);
 }
 
 .card-warm {
-  border-left-color: rgba(var(--accent), 0.9);
+  border-left-color: rgb(var(--accent) / 0.9);
 }
 
 /* === BUTTONS === */
@@ -228,7 +228,7 @@ a.btn-primary {
   padding: 0.8rem 1.65rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 14px 34px rgba(var(--primary-dark), 0.22);
+  box-shadow: 0 14px 34px rgb(var(--primary-dark) / 0.22);
   cursor: pointer;
   transition: all 0.22s ease;
 }
@@ -237,7 +237,7 @@ button.btn-primary:hover,
 a.btn-primary:hover {
   background: rgb(var(--primary-dark));
   transform: translateY(-2px);
-  box-shadow: 0 18px 42px rgba(var(--primary-dark), 0.28);
+  box-shadow: 0 18px 42px rgb(var(--primary-dark) / 0.28);
 }
 
 button.btn-warm,
@@ -252,7 +252,7 @@ a.btn-warm {
   padding: 0.8rem 1.65rem;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 14px 34px rgba(var(--accent), 0.24);
+  box-shadow: 0 14px 34px rgb(var(--accent) / 0.24);
   cursor: pointer;
   transition: all 0.22s ease;
 }
@@ -266,16 +266,16 @@ a.btn-warm:hover {
 /* === CALLOUTS === */
 
 .callout-success {
-  background: rgba(var(--accent-soft), 0.7);
-  border: 1px solid rgba(var(--primary), 0.22);
+  background: rgb(var(--accent-soft) / 0.7);
+  border: 1px solid rgb(var(--primary) / 0.22);
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
 }
 
 .callout-note,
 .callout-warm {
-  background: rgba(var(--warm), 0.55);
-  border: 1px solid rgba(var(--accent), 0.22);
+  background: rgb(var(--warm) / 0.55);
+  border: 1px solid rgb(var(--accent) / 0.22);
   border-radius: var(--radius);
   padding: 1rem 1.25rem;
 }
@@ -288,9 +288,9 @@ a.btn-warm:hover {
   margin: 1.5rem 0;
   background: linear-gradient(
     90deg,
-    rgba(var(--accent), 0),
-    rgba(var(--accent), 0.55),
-    rgba(var(--accent), 0)
+    rgb(var(--accent) / 0),
+    rgb(var(--accent) / 0.55),
+    rgb(var(--accent) / 0)
   );
 }
 
@@ -310,7 +310,7 @@ a.btn-warm:hover {
   right: 0;
   bottom: 0;
   height: 4px;
-  background: rgba(var(--accent), 0.35);
+  background: rgb(var(--accent) / 0.35);
   border-radius: 999px;
 }
 
@@ -321,7 +321,7 @@ a.btn-warm:hover {
 }
 
 .table-scroll::-webkit-scrollbar-thumb {
-  background: rgba(var(--primary), 0.85);
+  background: rgb(var(--primary) / 0.85);
   border-radius: 999px;
 }
 
@@ -331,7 +331,7 @@ a.btn-warm:hover {
 }
 
 .table-scroll::-webkit-scrollbar-track {
-  background: rgba(var(--surface-soft), 0.9);
+  background: rgb(var(--surface-soft) / 0.9);
 }
 
 /* === GLOBAL SCROLLBAR === */
@@ -345,7 +345,7 @@ a.btn-warm:hover {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(var(--primary), 0.75);
+  background-color: rgb(var(--primary) / 0.75);
   border-radius: 999px;
   border: 2px solid rgb(var(--bg));
 }

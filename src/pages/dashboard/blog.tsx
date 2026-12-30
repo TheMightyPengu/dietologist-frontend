@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -23,7 +24,7 @@ import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
   addValidationError,
   errorInputClass,
-  isRichTextBlank,
+  checkPair, RICH_TEXT_LIMIT, validDuration,
   validateImageFile,
 } from "@/lib/form-validation";
 import PageHeaderEditor from "@/components/admin/PageHeaderEditor";
@@ -33,15 +34,15 @@ const cx = (...classes: (string | false | null | undefined)[]) =>
 
 const fieldClass =
   "mt-1 w-full rounded-lg border-2 border-slate-300 bg-white px-3 py-2 shadow-sm outline-none transition " +
-  "placeholder:text-slate-400 focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgba(var(--primary),0.2)]";
+  "placeholder:text-slate-400 focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgb(var(--primary)/0.2)]";
 
 const fileClass =
   "mt-1 block w-full rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm " +
-  "file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-3 file:py-1.5 file:text-white";
+  "file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-3 file:py-1.5 file:text-button-text";
 
 const searchClass =
   "w-full rounded-xl border-2 border-slate-300 bg-white px-3 py-2 shadow-sm outline-none transition " +
-  "placeholder:text-slate-400 focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgba(var(--primary),0.2)] md:w-80";
+  "placeholder:text-slate-400 focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgb(var(--primary)/0.2)] md:w-80";
 
 const Card: React.FC<{
   className?: string;
@@ -49,7 +50,7 @@ const Card: React.FC<{
 }> = ({ className, children }) => (
   <div
     className={cx(
-      "rounded-2xl border border-[rgba(var(--border),0.8)] bg-white/80 shadow-sm backdrop-blur-sm",
+      "rounded-2xl border border-[rgb(var(--border)/0.8)] bg-white/80 shadow-sm backdrop-blur-sm",
       className,
     )}
   >
@@ -262,7 +263,7 @@ function createEmptyRecipe(): RecipesPostDto {
     categoryEn: "",
     instructions: "",
     instructionsEn: "",
-    timeToPrepare: 0,
+    timeToPrepare: null,
     description: "",
     descriptionEn: "",
     createdAt: new Date().toISOString(),
@@ -297,7 +298,7 @@ function recipeToDraft(row: RecipesGetDto): RecipesPostDto {
     categoryEn: row.categoryEn ?? "",
     instructions: row.instructions ?? "",
     instructionsEn: row.instructionsEn ?? "",
-    timeToPrepare: row.timeToPrepare ?? 0,
+    timeToPrepare: row.timeToPrepare ?? null,
     description: row.description ?? "",
     descriptionEn: row.descriptionEn ?? "",
     createdAt: row.createdAt ?? new Date().toISOString(),
@@ -308,33 +309,10 @@ function recipeToDraft(row: RecipesGetDto): RecipesPostDto {
 function validateArticle(value: ArticlesPostDto): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
 
-  const title = value.title?.trim() ?? "";
-
-  const category = value.category?.trim() ?? "";
-
-  if (!title) {
-    addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
-  } else if (title.length > 300) {
-    addValidationError(
-      errors,
-      "title",
-      "Ο τίτλος δεν μπορεί να ξεπερνά τους 300 χαρακτήρες.",
-    );
-  }
-
-  if (!category) {
-    addValidationError(errors, "category", "Η κατηγορία είναι υποχρεωτική.");
-  } else if (category.length > 100) {
-    addValidationError(
-      errors,
-      "category",
-      "Η κατηγορία δεν μπορεί να ξεπερνά τους 100 χαρακτήρες.",
-    );
-  }
-
-  if (isRichTextBlank(value.content)) {
-    addValidationError(errors, "content", "Το περιεχόμενο είναι υποχρεωτικό.");
-  }
+  checkPair(errors, "title", value.title, value.titleEn, 500);
+  checkPair(errors, "heading", value.heading, value.headingEn, 500);
+  if (!value.category.trim()) addValidationError(errors, "category", "required");
+  checkPair(errors, "content", value.content, value.contentEn, RICH_TEXT_LIMIT);
 
   if (
     !value.publishedAt ||
@@ -355,35 +333,12 @@ function validateArticle(value: ArticlesPostDto): ApiFieldErrors {
 function validateRecipe(value: RecipesPostDto): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
 
-  const title = value.title?.trim() ?? "";
+  checkPair(errors, "title", value.title, value.titleEn, 300);
+  checkPair(errors, "description", value.description, value.descriptionEn, RICH_TEXT_LIMIT);
+  checkPair(errors, "ingredients", value.ingredients, value.ingredientsEn, RICH_TEXT_LIMIT);
+  checkPair(errors, "instructions", value.instructions, value.instructionsEn, RICH_TEXT_LIMIT);
 
-  if (!title) {
-    addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
-  } else if (title.length > 300) {
-    addValidationError(
-      errors,
-      "title",
-      "Ο τίτλος δεν μπορεί να ξεπερνά τους 300 χαρακτήρες.",
-    );
-  }
-
-  if (isRichTextBlank(value.description)) {
-    addValidationError(errors, "description", "Η περιγραφή είναι υποχρεωτική.");
-  }
-
-  if (isRichTextBlank(value.ingredients)) {
-    addValidationError(errors, "ingredients", "Τα υλικά είναι υποχρεωτικά.");
-  }
-
-  if (isRichTextBlank(value.instructions)) {
-    addValidationError(
-      errors,
-      "instructions",
-      "Οι οδηγίες είναι υποχρεωτικές.",
-    );
-  }
-
-  if (Number(value.timeToPrepare) <= 0) {
+  if (value.timeToPrepare != null && !validDuration(value.timeToPrepare)) {
     addValidationError(
       errors,
       "timeToPrepare",
@@ -441,7 +396,7 @@ export default function ManagementBlogPage() {
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-medium transition",
                   active === "articles"
-                    ? "bg-[rgb(var(--primary))] text-white"
+                    ? "bg-[rgb(var(--primary))] text-button-text"
                     : "border border-slate-200 bg-white hover:border-[rgb(var(--primary))]",
                 )}
               >
@@ -454,7 +409,7 @@ export default function ManagementBlogPage() {
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-medium transition",
                   active === "recipes"
-                    ? "bg-[rgb(var(--primary))] text-white"
+                    ? "bg-[rgb(var(--primary))] text-button-text"
                     : "border border-slate-200 bg-white hover:border-[rgb(var(--primary))]",
                 )}
               >
@@ -508,19 +463,22 @@ function ArticlesManager() {
 
   const { generalError, applyApiError, closeGeneralError } = useFormErrors();
 
+  const loadVersion = useRef(0);
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const data = await ArticlesApi.list();
+      if (version !== loadVersion.current) return;
 
       setAll(data);
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       applyApiError(error, "Δεν ήταν δυνατή η φόρτωση των άρθρων.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [applyApiError]);
 
@@ -588,9 +546,6 @@ function ArticlesManager() {
       setToast("Δημιουργήθηκε.");
       setCreateOpen(false);
       setCreateDraft(createEmptyArticle());
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setCreating(false);
     }
@@ -600,7 +555,7 @@ function ArticlesManager() {
     try {
       setBusyId(id);
 
-      await ArticlesApi.update(id, {
+      const fresh = await ArticlesApi.update(id, {
         ...payload,
         title: payload.title.trim(),
         titleEn: payload.titleEn?.trim() ?? "",
@@ -614,16 +569,11 @@ function ArticlesManager() {
         categoryEn: payload.categoryEn?.trim() ?? "",
       });
 
-      const fresh = await ArticlesApi.get(id);
-
       setAll((current) =>
         current.map((article) => (article.id === id ? fresh : article)),
       );
 
       setToast("Αποθηκεύτηκε.");
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setBusyId(null);
     }
@@ -643,7 +593,6 @@ function ArticlesManager() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       applyApiError(error, "Δεν ήταν δυνατή η διαγραφή του άρθρου.");
     } finally {
@@ -664,8 +613,9 @@ function ArticlesManager() {
 
           <button
             type="button"
+            disabled={loading || creating || busyId !== null}
             onClick={() => setCreateOpen(true)}
-            className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white transition hover:shadow"
+            className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-button-text transition hover:shadow"
           >
             Νέο άρθρο
           </button>
@@ -685,7 +635,7 @@ function ArticlesManager() {
               key={article.id}
               row={article}
               categories={categories}
-              busy={busyId === article.id}
+              busy={busyId !== null || creating}
               onSave={onSave}
               onDelete={onDelete}
             />
@@ -749,7 +699,7 @@ function CreateArticleModal({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   const [language, setLanguage] = useState<ContentLanguage>("el");
   const saveGuard = useBilingualSaveGuard(setLanguage);
@@ -796,14 +746,14 @@ function CreateArticleModal({
           </button>
         </div>
 
-        <div className="max-h-[80vh] space-y-4 overflow-y-auto p-5" data-bilingual-form tabIndex={-1}>
-          <ContentLanguageSwitch value={language} onChange={setLanguage} />
+        <div className="max-h-[80vh] space-y-4 overflow-y-auto p-5" data-admin-editor={saveGuard.editorId} inert={creating} data-bilingual-form tabIndex={-1}>
+          <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
           <div>
             <label className="block text-sm font-medium text-slate-700">
               Τίτλος{" "}
-              <span className="text-rose-600" aria-hidden="true">
+              {language === "el" && <span className="text-rose-600" aria-hidden="true">
                 *
-              </span>
+              </span>}
             </label>
 
             <input
@@ -814,15 +764,16 @@ function CreateArticleModal({
                   [language === "el" ? "title" : "titleEn"]: event.target.value,
                 }));
 
-                clearFieldError("title");
+                clearFieldError(language === "el" ? "title" : "titleEn");
               }}
               className={errorInputClass(
-                Boolean(fieldErrors.title),
+                Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                 fieldClass,
               )}
             />
+            <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 500</small>
 
-            <FormFieldError errors={fieldErrors.title} />
+            <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
           </div>
 
           <div>
@@ -838,35 +789,35 @@ function CreateArticleModal({
                   [language === "el" ? "subtitle" : "subtitleEn"]: event.target.value,
                 }));
 
-                clearFieldError("subtitle");
+                clearFieldError(language === "el" ? "subtitle" : "subtitleEn");
               }}
               className={errorInputClass(
-                Boolean(fieldErrors.subtitle),
+                Boolean(fieldErrors[language === "el" ? "subtitle" : "subtitleEn"]),
                 fieldClass,
               )}
             />
 
-            <FormFieldError errors={fieldErrors.subtitle} />
+            <FormFieldError errors={fieldErrors[language === "el" ? "subtitle" : "subtitleEn"]} />
           </div>
 
-          <CategoryField
+          <CategoryField key={language}
             categories={categories}
             value={language === "el" ? draft.category : draft.categoryEn ?? ""}
-            required
-            error={fieldErrors.category}
+            required={language === "el"}
+            error={fieldErrors[language === "el" ? "category" : "categoryEn"]}
             onChange={(category) => {
               setDraft((current) => ({
                 ...current,
                 [language === "el" ? "category" : "categoryEn"]: category,
               }));
 
-              clearFieldError("category");
+              clearFieldError(language === "el" ? "category" : "categoryEn");
             }}
           />
 
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              Heading
+              Heading {language === "el" && <span className="text-rose-600">*</span>}
             </label>
 
             <input
@@ -877,15 +828,16 @@ function CreateArticleModal({
                   [language === "el" ? "heading" : "headingEn"]: event.target.value,
                 }));
 
-                clearFieldError("heading");
+                clearFieldError(language === "el" ? "heading" : "headingEn");
               }}
               className={errorInputClass(
-                Boolean(fieldErrors.heading),
+                Boolean(fieldErrors[language === "el" ? "heading" : "headingEn"]),
                 fieldClass,
               )}
             />
+            <small className="block text-right text-slate-500">{(language === "el" ? draft.heading : draft.headingEn ?? "").length} / 500</small>
 
-            <FormFieldError errors={fieldErrors.heading} />
+            <FormFieldError errors={fieldErrors[language === "el" ? "heading" : "headingEn"]} />
           </div>
 
           <div>
@@ -958,17 +910,17 @@ function CreateArticleModal({
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-700">
               Περιεχόμενο{" "}
-              <span className="text-rose-600" aria-hidden="true">
+              {language === "el" && <span className="text-rose-600" aria-hidden="true">
                 *
-              </span>
+              </span>}
             </label>
 
             <div
               className={
-                fieldErrors.content ? "rounded-xl ring-2 ring-rose-400" : ""
+                fieldErrors[language === "el" ? "content" : "contentEn"] ? "rounded-xl ring-2 ring-rose-400" : ""
               }
             >
-              <RichTextEditor
+              <RichTextEditor key={language}
                 value={language === "el" ? draft.content : draft.contentEn ?? ""}
                 onChange={(html) => {
                   setDraft((current) => ({
@@ -976,14 +928,14 @@ function CreateArticleModal({
                     [language === "el" ? "content" : "contentEn"]: html,
                   }));
 
-                  clearFieldError("content");
+                  clearFieldError(language === "el" ? "content" : "contentEn");
                 }}
                 placeholder="Γράψε το περιεχόμενο του άρθρου..."
                 minHeight={300}
               />
             </div>
 
-            <FormFieldError errors={fieldErrors.content} />
+            <FormFieldError errors={fieldErrors[language === "el" ? "content" : "contentEn"]} />
           </div>
 
           {false && <EnglishArticleFields
@@ -1012,8 +964,8 @@ function CreateArticleModal({
             className={cx(
               "rounded-full px-4 py-2 text-sm font-semibold transition",
               creating
-                ? "cursor-wait bg-[rgba(var(--primary),0.7)] text-white"
-                : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                ? "cursor-wait bg-[rgb(var(--primary)/0.7)] text-button-text"
+                : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
             )}
           >
             {creating ? "Δημιουργία…" : "Δημιουργία"}
@@ -1026,7 +978,7 @@ function CreateArticleModal({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={submitArticle}
+        onRetry={generalError?.retryable !== false && submitArticle}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </div>
@@ -1067,7 +1019,7 @@ function ArticleEditorCard({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     setDraft(articleToDraft(row));
@@ -1139,6 +1091,7 @@ function ArticleEditorCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={busy}
             onClick={() => setOpen((current) => !current)}
             className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
           >
@@ -1158,14 +1111,14 @@ function ArticleEditorCard({
 
       {open && (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2" data-bilingual-form tabIndex={-1}>
-            <ContentLanguageSwitch value={language} onChange={setLanguage} />
+          <div className="space-y-4 lg:col-span-2" data-admin-editor={saveGuard.editorId} inert={busy} data-bilingual-form tabIndex={-1}>
+            <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
             <div>
               <label className="block text-sm font-medium text-slate-700">
                 Τίτλος{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -1177,15 +1130,16 @@ function ArticleEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("title");
+                  clearFieldError(language === "el" ? "title" : "titleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.title),
+                  Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                   fieldClass,
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 500</small>
 
-              <FormFieldError errors={fieldErrors.title} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
             </div>
 
             <div>
@@ -1202,22 +1156,22 @@ function ArticleEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("subtitle");
+                  clearFieldError(language === "el" ? "subtitle" : "subtitleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.subtitle),
+                  Boolean(fieldErrors[language === "el" ? "subtitle" : "subtitleEn"]),
                   fieldClass,
                 )}
               />
 
-              <FormFieldError errors={fieldErrors.subtitle} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "subtitle" : "subtitleEn"]} />
             </div>
 
-            <CategoryField
+            <CategoryField key={language}
               categories={categories}
               value={language === "el" ? draft.category : draft.categoryEn ?? ""}
-              required
-              error={fieldErrors.category}
+              required={language === "el"}
+              error={fieldErrors[language === "el" ? "category" : "categoryEn"]}
               onChange={(category) => {
                 setDraft((current) => ({
                   ...current,
@@ -1225,13 +1179,13 @@ function ArticleEditorCard({
                 }));
                 setLocalizedDirty(true);
 
-                clearFieldError("category");
+                clearFieldError(language === "el" ? "category" : "categoryEn");
               }}
             />
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                Heading
+                Heading {language === "el" && <span className="text-rose-600">*</span>}
               </label>
 
               <input
@@ -1243,15 +1197,16 @@ function ArticleEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("heading");
+                  clearFieldError(language === "el" ? "heading" : "headingEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.heading),
+                  Boolean(fieldErrors[language === "el" ? "heading" : "headingEn"]),
                   fieldClass,
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.heading : draft.headingEn ?? "").length} / 500</small>
 
-              <FormFieldError errors={fieldErrors.heading} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "heading" : "headingEn"]} />
             </div>
 
             <div>
@@ -1324,17 +1279,17 @@ function ArticleEditorCard({
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Περιεχόμενο{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <div
                 className={
-                  fieldErrors.content ? "rounded-xl ring-2 ring-rose-400" : ""
+                  fieldErrors[language === "el" ? "content" : "contentEn"] ? "rounded-xl ring-2 ring-rose-400" : ""
                 }
               >
-                <RichTextEditor
+                <RichTextEditor key={language}
                   value={language === "el" ? draft.content : draft.contentEn ?? ""}
                   onChange={(html) => {
                     setDraft((current) => ({
@@ -1343,14 +1298,14 @@ function ArticleEditorCard({
                     }));
                     setLocalizedDirty(true);
 
-                    clearFieldError("content");
+                    clearFieldError(language === "el" ? "content" : "contentEn");
                   }}
                   placeholder="Γράψε το περιεχόμενο του άρθρου..."
                   minHeight={320}
                 />
               </div>
 
-              <FormFieldError errors={fieldErrors.content} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "content" : "contentEn"]} />
             </div>
 
             {false && <EnglishArticleFields
@@ -1369,8 +1324,8 @@ function ArticleEditorCard({
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-semibold transition",
                   busy
-                    ? "cursor-wait bg-[rgba(var(--primary),0.7)] text-white"
-                    : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                    ? "cursor-wait bg-[rgb(var(--primary)/0.7)] text-button-text"
+                    : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
                 )}
               >
                 {busy ? "Αποθήκευση…" : "Αποθήκευση"}
@@ -1435,7 +1390,7 @@ function ArticleEditorCard({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={saveArticle}
+        onRetry={generalError?.retryable !== false && saveArticle}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>
@@ -1464,19 +1419,22 @@ function RecipesManager() {
 
   const { generalError, applyApiError, closeGeneralError } = useFormErrors();
 
+  const loadVersion = useRef(0);
   const load = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const data = await RecipesApi.list();
+      if (version !== loadVersion.current) return;
 
       setAll(data);
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       applyApiError(error, "Δεν ήταν δυνατή η φόρτωση των συνταγών.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [applyApiError]);
 
@@ -1544,9 +1502,6 @@ function RecipesManager() {
       setToast("Δημιουργήθηκε.");
       setCreateOpen(false);
       setCreateDraft(createEmptyRecipe());
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setCreating(false);
     }
@@ -1556,7 +1511,7 @@ function RecipesManager() {
     try {
       setBusyId(id);
 
-      await RecipesApi.update(id, {
+      const fresh = await RecipesApi.update(id, {
         ...payload,
         title: payload.title.trim(),
         titleEn: payload.titleEn?.trim() ?? "",
@@ -1570,16 +1525,11 @@ function RecipesManager() {
         descriptionEn: payload.descriptionEn?.trim() ?? "",
       });
 
-      const fresh = await RecipesApi.get(id);
-
       setAll((current) =>
         current.map((recipe) => (recipe.id === id ? fresh : recipe)),
       );
 
       setToast("Αποθηκεύτηκε.");
-    } catch (error: unknown) {
-      console.error(error);
-      throw error;
     } finally {
       setBusyId(null);
     }
@@ -1599,7 +1549,6 @@ function RecipesManager() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       applyApiError(error, "Δεν ήταν δυνατή η διαγραφή της συνταγής.");
     } finally {
@@ -1620,8 +1569,9 @@ function RecipesManager() {
 
           <button
             type="button"
+            disabled={loading || creating || busyId !== null}
             onClick={() => setCreateOpen(true)}
-            className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white transition hover:shadow"
+            className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-button-text transition hover:shadow"
           >
             Νέα συνταγή
           </button>
@@ -1641,7 +1591,7 @@ function RecipesManager() {
               key={recipe.id}
               row={recipe}
               categories={categories}
-              busy={busyId === recipe.id}
+              busy={busyId !== null || creating}
               onSave={onSave}
               onDelete={onDelete}
             />
@@ -1705,7 +1655,7 @@ function CreateRecipeModal({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   const [language, setLanguage] = useState<ContentLanguage>("el");
   const saveGuard = useBilingualSaveGuard(setLanguage);
@@ -1752,14 +1702,14 @@ function CreateRecipeModal({
           </button>
         </div>
 
-        <div className="max-h-[80vh] space-y-4 overflow-y-auto p-5" data-bilingual-form tabIndex={-1}>
-          <ContentLanguageSwitch value={language} onChange={setLanguage} />
+        <div className="max-h-[80vh] space-y-4 overflow-y-auto p-5" data-admin-editor={saveGuard.editorId} inert={creating} data-bilingual-form tabIndex={-1}>
+          <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
           <div>
             <label className="block text-sm font-medium text-slate-700">
               Τίτλος{" "}
-              <span className="text-rose-600" aria-hidden="true">
+              {language === "el" && <span className="text-rose-600" aria-hidden="true">
                 *
-              </span>
+              </span>}
             </label>
 
             <input
@@ -1770,47 +1720,45 @@ function CreateRecipeModal({
                   [language === "el" ? "title" : "titleEn"]: event.target.value,
                 }));
 
-                clearFieldError("title");
+                clearFieldError(language === "el" ? "title" : "titleEn");
               }}
               className={errorInputClass(
-                Boolean(fieldErrors.title),
+                Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                 fieldClass,
               )}
             />
+            <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 300</small>
 
-            <FormFieldError errors={fieldErrors.title} />
+            <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
           </div>
 
-          <CategoryField
+          <CategoryField key={language}
             categories={categories}
             value={language === "el" ? draft.category : draft.categoryEn ?? ""}
-            error={fieldErrors.category}
+            error={fieldErrors[language === "el" ? "category" : "categoryEn"]}
             onChange={(category) => {
               setDraft((current) => ({
                 ...current,
                 [language === "el" ? "category" : "categoryEn"]: category,
               }));
 
-              clearFieldError("category");
+              clearFieldError(language === "el" ? "category" : "categoryEn");
             }}
           />
 
           <div>
             <label className="block text-sm font-medium text-slate-700">
-              Χρόνος προετοιμασίας{" "}
-              <span className="text-rose-600" aria-hidden="true">
-                *
-              </span>
+              Χρόνος προετοιμασίας
             </label>
 
             <input
               type="number"
-              min={0}
-              value={draft.timeToPrepare}
+              min={1}
+              value={draft.timeToPrepare ?? ""}
               onChange={(event) => {
                 setDraft((current) => ({
                   ...current,
-                  timeToPrepare: Number(event.target.value),
+                  timeToPrepare: event.target.value === "" ? null : Number(event.target.value),
                 }));
 
                 clearFieldError("timeToPrepare");
@@ -1863,10 +1811,10 @@ function CreateRecipeModal({
             />
           </div>
 
-          <RichEditorField
+          <RichEditorField key={"description-" + language} required={language === "el"}
             label="Περιγραφή"
             value={language === "el" ? draft.description : draft.descriptionEn ?? ""}
-            error={fieldErrors.description}
+            error={fieldErrors[language === "el" ? "description" : "descriptionEn"]}
             placeholder="Γράψε τη σύντομη περιγραφή της συνταγής..."
             minHeight={180}
             onChange={(html) => {
@@ -1875,14 +1823,14 @@ function CreateRecipeModal({
                 [language === "el" ? "description" : "descriptionEn"]: html,
               }));
 
-              clearFieldError("description");
+              clearFieldError(language === "el" ? "description" : "descriptionEn");
             }}
           />
 
-          <RichEditorField
+          <RichEditorField key={"ingredients-" + language} required={language === "el"}
             label="Υλικά"
             value={language === "el" ? draft.ingredients : draft.ingredientsEn ?? ""}
-            error={fieldErrors.ingredients}
+            error={fieldErrors[language === "el" ? "ingredients" : "ingredientsEn"]}
             placeholder="Γράψε τα υλικά της συνταγής..."
             minHeight={220}
             onChange={(html) => {
@@ -1891,14 +1839,14 @@ function CreateRecipeModal({
                 [language === "el" ? "ingredients" : "ingredientsEn"]: html,
               }));
 
-              clearFieldError("ingredients");
+              clearFieldError(language === "el" ? "ingredients" : "ingredientsEn");
             }}
           />
 
-          <RichEditorField
+          <RichEditorField key={"instructions-" + language} required={language === "el"}
             label="Οδηγίες"
             value={language === "el" ? draft.instructions : draft.instructionsEn ?? ""}
-            error={fieldErrors.instructions}
+            error={fieldErrors[language === "el" ? "instructions" : "instructionsEn"]}
             placeholder="Γράψε τις οδηγίες εκτέλεσης..."
             minHeight={260}
             onChange={(html) => {
@@ -1907,7 +1855,7 @@ function CreateRecipeModal({
                 [language === "el" ? "instructions" : "instructionsEn"]: html,
               }));
 
-              clearFieldError("instructions");
+              clearFieldError(language === "el" ? "instructions" : "instructionsEn");
             }}
           />
 
@@ -1937,8 +1885,8 @@ function CreateRecipeModal({
             className={cx(
               "rounded-full px-4 py-2 text-sm font-semibold transition",
               creating
-                ? "cursor-wait bg-[rgba(var(--primary),0.7)] text-white"
-                : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                ? "cursor-wait bg-[rgb(var(--primary)/0.7)] text-button-text"
+                : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
             )}
           >
             {creating ? "Δημιουργία…" : "Δημιουργία"}
@@ -1951,7 +1899,7 @@ function CreateRecipeModal({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={submitRecipe}
+        onRetry={generalError?.retryable !== false && submitRecipe}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </div>
@@ -1990,7 +1938,7 @@ function RecipeEditorCard({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     setDraft(recipeToDraft(row));
@@ -2062,6 +2010,7 @@ function RecipeEditorCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={busy}
             onClick={() => setOpen((current) => !current)}
             className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
           >
@@ -2081,14 +2030,14 @@ function RecipeEditorCard({
 
       {open && (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2" data-bilingual-form tabIndex={-1}>
-            <ContentLanguageSwitch value={language} onChange={setLanguage} />
+          <div className="space-y-4 lg:col-span-2" data-admin-editor={saveGuard.editorId} inert={busy} data-bilingual-form tabIndex={-1}>
+            <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
             <div>
               <label className="block text-sm font-medium text-slate-700">
                 Τίτλος{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <input
@@ -2100,21 +2049,22 @@ function RecipeEditorCard({
                   }));
                   setLocalizedDirty(true);
 
-                  clearFieldError("title");
+                  clearFieldError(language === "el" ? "title" : "titleEn");
                 }}
                 className={errorInputClass(
-                  Boolean(fieldErrors.title),
+                  Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
                   fieldClass,
                 )}
               />
+              <small className="block text-right text-slate-500">{(language === "el" ? draft.title : draft.titleEn ?? "").length} / 300</small>
 
-              <FormFieldError errors={fieldErrors.title} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
             </div>
 
-            <CategoryField
+            <CategoryField key={language}
               categories={categories}
               value={language === "el" ? draft.category : draft.categoryEn ?? ""}
-              error={fieldErrors.category}
+              error={fieldErrors[language === "el" ? "category" : "categoryEn"]}
               onChange={(category) => {
                 setDraft((current) => ({
                   ...current,
@@ -2122,26 +2072,23 @@ function RecipeEditorCard({
                 }));
                 setLocalizedDirty(true);
 
-                clearFieldError("category");
+                clearFieldError(language === "el" ? "category" : "categoryEn");
               }}
             />
 
             <div>
               <label className="block text-sm font-medium text-slate-700">
-                Χρόνος προετοιμασίας{" "}
-                <span className="text-rose-600" aria-hidden="true">
-                  *
-                </span>
+                Χρόνος προετοιμασίας
               </label>
 
               <input
                 type="number"
-                min={0}
-                value={draft.timeToPrepare}
+                min={1}
+                value={draft.timeToPrepare ?? ""}
                 onChange={(event) => {
                   setDraft((current) => ({
                     ...current,
-                    timeToPrepare: Number(event.target.value),
+                    timeToPrepare: event.target.value === "" ? null : Number(event.target.value),
                   }));
 
                   clearFieldError("timeToPrepare");
@@ -2155,10 +2102,10 @@ function RecipeEditorCard({
               <FormFieldError errors={fieldErrors.timeToPrepare} />
             </div>
 
-            <RichEditorField
+            <RichEditorField key={"description-" + language} required={language === "el"}
               label="Περιγραφή"
               value={language === "el" ? draft.description : draft.descriptionEn ?? ""}
-              error={fieldErrors.description}
+              error={fieldErrors[language === "el" ? "description" : "descriptionEn"]}
               placeholder="Γράψε τη σύντομη περιγραφή της συνταγής..."
               minHeight={180}
               onChange={(html) => {
@@ -2168,14 +2115,14 @@ function RecipeEditorCard({
                 }));
                 setLocalizedDirty(true);
 
-                clearFieldError("description");
+                clearFieldError(language === "el" ? "description" : "descriptionEn");
               }}
             />
 
-            <RichEditorField
+            <RichEditorField key={"ingredients-" + language} required={language === "el"}
               label="Υλικά"
               value={language === "el" ? draft.ingredients : draft.ingredientsEn ?? ""}
-              error={fieldErrors.ingredients}
+              error={fieldErrors[language === "el" ? "ingredients" : "ingredientsEn"]}
               placeholder="Γράψε τα υλικά της συνταγής..."
               minHeight={220}
               onChange={(html) => {
@@ -2185,14 +2132,14 @@ function RecipeEditorCard({
                 }));
                 setLocalizedDirty(true);
 
-                clearFieldError("ingredients");
+                clearFieldError(language === "el" ? "ingredients" : "ingredientsEn");
               }}
             />
 
-            <RichEditorField
+            <RichEditorField key={"instructions-" + language} required={language === "el"}
               label="Οδηγίες"
               value={language === "el" ? draft.instructions : draft.instructionsEn ?? ""}
-              error={fieldErrors.instructions}
+              error={fieldErrors[language === "el" ? "instructions" : "instructionsEn"]}
               placeholder="Γράψε τις οδηγίες εκτέλεσης..."
               minHeight={280}
               onChange={(html) => {
@@ -2202,7 +2149,7 @@ function RecipeEditorCard({
                 }));
                 setLocalizedDirty(true);
 
-                clearFieldError("instructions");
+                clearFieldError(language === "el" ? "instructions" : "instructionsEn");
               }}
             />
 
@@ -2261,8 +2208,8 @@ function RecipeEditorCard({
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-semibold transition",
                   busy
-                    ? "cursor-wait bg-[rgba(var(--primary),0.7)] text-white"
-                    : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                    ? "cursor-wait bg-[rgb(var(--primary)/0.7)] text-button-text"
+                    : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
                 )}
               >
                 {busy ? "Αποθήκευση…" : "Αποθήκευση"}
@@ -2323,7 +2270,7 @@ function RecipeEditorCard({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={saveRecipe}
+        onRetry={generalError?.retryable !== false && saveRecipe}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>

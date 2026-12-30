@@ -21,6 +21,11 @@ const date = new Intl.DateTimeFormat("el-GR", {
   day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Athens",
 });
 
+// Ceramics paused.
+export async function getServerSideProps() {
+  return { notFound: true };
+}
+
 export default function CeramicDashboardPage() {
   const { common } = useTranslations();
   const [authorized, setAuthorized] = useState<boolean>();

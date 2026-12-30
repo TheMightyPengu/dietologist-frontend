@@ -1,10 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { findMissingContentLanguage } from "@/lib/bilingual-content";
 import type { ContentLanguage } from "./ContentLanguageSwitch";
 
 export function useBilingualSaveGuard(
   setLanguage: (language: ContentLanguage) => void,
 ) {
+  const editorId = useId();
+  const saving = useRef(false);
   const [missingLanguage, setMissingLanguage] = useState<ContentLanguage | null>(null);
   const pendingSave = useRef<(() => void | Promise<void>) | null>(null);
 
@@ -14,14 +16,24 @@ export function useBilingualSaveGuard(
     save: () => void | Promise<void>,
     shouldWarn = true,
   ) => {
+    if (saving.current || pendingSave.current) return;
+    const run = async () => {
+      if (saving.current) return;
+      saving.current = true;
+      try {
+        await save();
+      } finally {
+        saving.current = false;
+      }
+    };
     const missing = shouldWarn
       ? findMissingContentLanguage(greekValues, englishValues)
       : null;
     if (!missing) {
-      void save();
+      void run();
       return;
     }
-    pendingSave.current = save;
+    pendingSave.current = run;
     setMissingLanguage(missing);
   }, []);
 
@@ -34,9 +46,11 @@ export function useBilingualSaveGuard(
     if (missingLanguage) setLanguage(missingLanguage);
     cancel();
     window.setTimeout(() => {
-      document.querySelector<HTMLElement>("[data-bilingual-form]")?.focus();
+      const editor = document.querySelector<HTMLElement>('[data-admin-editor="' + editorId + '"]');
+      const target = editor?.matches("[data-bilingual-form]") ? editor : editor?.querySelector<HTMLElement>("[data-bilingual-form]");
+      target?.focus();
     }, 0);
-  }, [cancel, missingLanguage, setLanguage]);
+  }, [cancel, editorId, missingLanguage, setLanguage]);
 
   const saveAnyway = useCallback(async () => {
     const save = pendingSave.current;
@@ -46,6 +60,7 @@ export function useBilingualSaveGuard(
 
   return {
     requestSave,
+    editorId,
     warningProps: {
       open: missingLanguage !== null,
       missingLanguage,

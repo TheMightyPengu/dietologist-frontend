@@ -72,9 +72,9 @@ export default function LeafBurstButton({
         !buttonClassName
           ? {
               backgroundColor: "rgb(var(--primary))",
-              color: "#ffffff",
+              color: "rgb(var(--button-text))",
               boxShadow: isHovered
-                ? "0 18px 40px rgba(126,199,148,0.24)"
+                ? "0 18px 40px rgb(var(--primary)/0.24)"
                 : "0 10px 28px rgba(16,24,40,0.16)",
             }
           : undefined
@@ -86,7 +86,7 @@ export default function LeafBurstButton({
           left: `${glowPosition.x}px`,
           top: `${glowPosition.y}px`,
           background:
-            "radial-gradient(circle, rgba(126,199,148,0.85) 0%, rgba(126,199,148,0.22) 35%, transparent 70%)",
+            "radial-gradient(circle, rgb(var(--primary)/0.85) 0%, rgb(var(--primary)/0.22) 35%, transparent 70%)",
         }}
       />
       <span className="relative z-10">{text}</span>

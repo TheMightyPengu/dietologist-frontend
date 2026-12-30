@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
@@ -16,9 +17,8 @@ import ContentLanguageSwitch, { type ContentLanguage } from "@/components/admin/
 import { useBilingualSaveGuard } from "@/components/admin/useBilingualSaveGuard";
 import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
-  addValidationError,
   errorInputClass,
-  isRichTextBlank,
+  checkPair, RICH_TEXT_LIMIT,
   validateImageFile,
 } from "@/lib/form-validation";
 import type { ApiFieldErrors } from "@/api/_axios-client";
@@ -310,6 +310,7 @@ export default function ManagementHomePage() {
   const [language, setLanguage] = useState<ContentLanguage>("el");
   const [localizedDirty, setLocalizedDirty] = useState(false);
   const saveGuard = useBilingualSaveGuard(setLanguage);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -328,28 +329,35 @@ export default function ManagementHomePage() {
     applyApiError,
     closeGeneralError,
     clearAllErrors,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
+  const loadVersion = useRef(0);
   const loadHome = async () => {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const items = await MainPagesApi.list();
+      if (version !== loadVersion.current) return;
+      setLoadFailed(false);
       const first = items?.[0];
 
       if (!first) {
         setData(EMPTY_HOME);
-        return;
+        return true;
       }
 
       setData(mapDtoToState(first));
       setLocalizedDirty(false);
+      return true;
     } catch (error: unknown) {
+      if (version !== loadVersion.current) return;
+      setLoadFailed(true);
       applyApiError(error, "Δεν ήταν δυνατή η φόρτωση της αρχικής σελίδας.");
 
-      setData(EMPTY_HOME);
+      return false;
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   };
 
@@ -392,6 +400,7 @@ export default function ManagementHomePage() {
   };
 
   const performSave = async () => {
+    if (saving || loading || loadFailed) return;
     const errors = validateHome();
 
     if (!applyFrontendErrors(errors)) {
@@ -457,15 +466,10 @@ export default function ManagementHomePage() {
           : (data.mainSmallPicture3Id ?? null),
       };
 
-      if (data.id) {
-        await MainPagesApi.update(data.id, payload);
-      } else {
-        const created = await MainPagesApi.create(payload);
-
-        setData(mapDtoToState(created));
-      }
-
-      await loadHome();
+      const saved = data.id
+        ? await MainPagesApi.update(data.id, payload)
+        : await MainPagesApi.create(payload);
+      setData(mapDtoToState(saved));
 
       setSelectedFiles(EMPTY_IMAGE_FILES);
       setFilePreviews(EMPTY_IMAGE_PREVIEWS);
@@ -480,8 +484,8 @@ export default function ManagementHomePage() {
 
   const onSave = () => {
     saveGuard.requestSave(
-      [data.title, data.info, data.biography, data.phylosophy, data.newsletterTitle, data.newsletterDetails],
-      [data.titleEn, data.infoEn, data.biographyEn, data.phylosophyEn, data.newsletterTitleEn, data.newsletterDetailsEn],
+      [data.title, data.info, data.biography, data.phylosophy, data.newsletterTitle, data.newsletterDetails, data.smallCardsSectionTitle, ...SMALL_CARD_TEXT_FIELDS.flatMap(card => [data[card.titleKey], data[card.textKey]])],
+      [data.titleEn, data.infoEn, data.biographyEn, data.phylosophyEn, data.newsletterTitleEn, data.newsletterDetailsEn, data.smallCardsSectionTitleEn, ...SMALL_CARD_TEXT_FIELDS.flatMap(card => [data[card.titleEnKey], data[card.textEnKey]])],
       performSave,
       localizedDirty,
     );
@@ -490,29 +494,11 @@ export default function ManagementHomePage() {
   function validateHome(): ApiFieldErrors {
     const errors: ApiFieldErrors = {};
 
-    if (!data.title.trim()) {
-      addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
-    }
-
-    if (isRichTextBlank(data.info)) {
-      addValidationError(errors, "info", "Οι πληροφορίες είναι υποχρεωτικές.");
-    }
-
-    if (isRichTextBlank(data.biography)) {
-      addValidationError(
-        errors,
-        "biography",
-        "Το βιογραφικό είναι υποχρεωτικό.",
-      );
-    }
-
-    if (isRichTextBlank(data.phylosophy)) {
-      addValidationError(
-        errors,
-        "phylosophy",
-        "Η φιλοσοφία είναι υποχρεωτική.",
-      );
-    }
+    checkPair(errors, "title", data.title, data.titleEn, 300);
+    checkPair(errors, "info", data.info, data.infoEn, RICH_TEXT_LIMIT);
+    checkPair(errors, "biography", data.biography, data.biographyEn, RICH_TEXT_LIMIT);
+    checkPair(errors, "phylosophy", data.phylosophy, data.phylosophyEn, RICH_TEXT_LIMIT);
+    checkPair(errors, "newsletterDetails", data.newsletterDetails, data.newsletterDetailsEn, RICH_TEXT_LIMIT, false);
 
     for (const field of IMAGE_FIELDS) {
       validateImageFile(selectedFiles[field.key], field.key, errors);
@@ -523,9 +509,9 @@ export default function ManagementHomePage() {
 
   const onResetLocal = async () => {
     clearAllErrors();
+    if (!(await loadHome())) return;
     setSelectedFiles(EMPTY_IMAGE_FILES);
     setFilePreviews(EMPTY_IMAGE_PREVIEWS);
-    await loadHome();
     setToast("Έγινε επαναφορά αλλαγών.");
   };
 
@@ -571,9 +557,9 @@ export default function ManagementHomePage() {
               {loading ? (
                 <p className="mt-3 text-slate-600">Φόρτωση…</p>
               ) : (
-                <>
-                  <div className="mt-4" data-bilingual-form tabIndex={-1}>
-                    <ContentLanguageSwitch value={language} onChange={setLanguage} />
+                <div data-admin-editor={saveGuard.editorId} inert={saving || loadFailed} data-bilingual-form tabIndex={-1}>
+                  <div className="mt-4">
+                    <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
                   </div>
                   <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5">
                     <p className="mb-4 text-sm font-semibold text-slate-700">
@@ -589,14 +575,16 @@ export default function ManagementHomePage() {
                         type="text"
                         value={(language === "el" ? data.smallCardsSectionTitle : data.smallCardsSectionTitleEn) ?? ""}
                         onChange={(e) => {
+                          clearFieldError(language === "el" ? "smallCardsSectionTitle" : "smallCardsSectionTitleEn");
                           setData((s) => ({
                             ...s,
                             [language === "el" ? "smallCardsSectionTitle" : "smallCardsSectionTitleEn"]: e.target.value,
                           }));
                           setLocalizedDirty(true);
                         }}
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.15)]"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.15)]"
                       />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "smallCardsSectionTitle" : "smallCardsSectionTitleEn"]} />
                     </div>
 
                     <div className="mt-5">
@@ -709,6 +697,7 @@ export default function ManagementHomePage() {
                               type="text"
                               value={data[language === "el" ? card.titleKey : card.titleEnKey] ?? ""}
                               onChange={(e) => {
+                          clearFieldError(language === "el" ? card.titleKey : card.titleEnKey);
                                 setData((s) => ({
                                   ...s,
                                   [language === "el" ? card.titleKey : card.titleEnKey]: e.target.value,
@@ -717,6 +706,7 @@ export default function ManagementHomePage() {
                               }}
                               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
                             />
+                      <FormFieldError errors={fieldErrors[language === "el" ? card.titleKey : card.titleEnKey]} />
 
                             <label className="mt-3 block text-sm font-medium text-slate-700">
                               Κείμενο
@@ -725,6 +715,7 @@ export default function ManagementHomePage() {
                             <textarea
                               value={data[language === "el" ? card.textKey : card.textEnKey] ?? ""}
                               onChange={(e) => {
+                          clearFieldError(language === "el" ? card.textKey : card.textEnKey);
                                 setData((s) => ({
                                   ...s,
                                   [language === "el" ? card.textKey : card.textEnKey]: e.target.value,
@@ -734,6 +725,7 @@ export default function ManagementHomePage() {
                               rows={4}
                               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
                             />
+                      <FormFieldError errors={fieldErrors[language === "el" ? card.textKey : card.textEnKey]} />
                           </div>
                         ))}
                       </div>
@@ -748,9 +740,9 @@ export default function ManagementHomePage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700">
                         Κεντρικός Τίτλος{" "}
-                        <span className="text-rose-600" aria-hidden="true">
+                        {language === "el" && <span className="text-rose-600" aria-hidden="true">
                           *
-                        </span>
+                        </span>}
                       </label>
 
                       <input
@@ -763,30 +755,31 @@ export default function ManagementHomePage() {
                           setLocalizedDirty(true);
                         }}
                         className={errorInputClass(
-                          Boolean(fieldErrors.title),
-                          "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgba(var(--primary),0.15)]",
+                          Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
+                          "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))] focus:ring-2 focus:ring-[rgb(var(--primary)/0.15)]",
                         )}
                       />
+                      <small className="block text-right text-slate-500">{(language === "el" ? data.title : data.titleEn ?? "").length} / 300</small>
 
-                      <FormFieldError errors={fieldErrors.title} />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
                     </div>
 
                     <div className="mt-5">
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         Πληροφορίες{" "}
-                        <span className="text-rose-600" aria-hidden="true">
+                        {language === "el" && <span className="text-rose-600" aria-hidden="true">
                           *
-                        </span>
+                        </span>}
                       </label>
 
                       <div
                         className={
-                          fieldErrors.info
+                          fieldErrors[language === "el" ? "info" : "infoEn"]
                             ? "rounded-xl ring-2 ring-rose-400"
                             : ""
                         }
                       >
-                        <RichTextEditor
+                        <RichTextEditor key={language}
                           value={language === "el" ? data.info : data.infoEn ?? ""}
                           onChange={(html) => {
                             setData((s) => ({
@@ -802,7 +795,7 @@ export default function ManagementHomePage() {
                         />
                       </div>
 
-                      <FormFieldError errors={fieldErrors.info} />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "info" : "infoEn"]} />
                     </div>
                   </div>
 
@@ -819,6 +812,7 @@ export default function ManagementHomePage() {
                       type="text"
                       value={(language === "el" ? data.newsletterTitle : data.newsletterTitleEn) ?? ""}
                       onChange={(e) => {
+                          clearFieldError(language === "el" ? "newsletterTitle" : "newsletterTitleEn");
                         setData((s) => ({
                           ...s,
                           [language === "el" ? "newsletterTitle" : "newsletterTitleEn"]: e.target.value,
@@ -827,6 +821,7 @@ export default function ManagementHomePage() {
                       }}
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
                     />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "newsletterTitle" : "newsletterTitleEn"]} />
 
                     <label className="mt-3 block text-sm font-medium text-slate-700 mb-2">
                       Λεπτομέρειες Newsletter
@@ -834,12 +829,12 @@ export default function ManagementHomePage() {
 
                     <div
                       className={
-                        fieldErrors.newsletterDetails
+                        fieldErrors[language === "el" ? "newsletterDetails" : "newsletterDetailsEn"]
                           ? "rounded-xl ring-2 ring-rose-400"
                           : ""
                       }
                     >
-                      <RichTextEditor
+                      <RichTextEditor key={language}
                         value={(language === "el" ? data.newsletterDetails : data.newsletterDetailsEn) ?? ""}
                         onChange={(html) => {
                           setData((s) => ({
@@ -855,7 +850,7 @@ export default function ManagementHomePage() {
                       />
                     </div>
 
-                    <FormFieldError errors={fieldErrors.newsletterDetails} />
+                    <FormFieldError errors={fieldErrors[language === "el" ? "newsletterDetails" : "newsletterDetailsEn"]} />
                   </div>
 
                   <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5">
@@ -866,19 +861,19 @@ export default function ManagementHomePage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         Περιεχόμενο Βιογραφικού{" "}
-                        <span className="text-rose-600" aria-hidden="true">
+                        {language === "el" && <span className="text-rose-600" aria-hidden="true">
                           *
-                        </span>
+                        </span>}
                       </label>
 
                       <div
                         className={
-                          fieldErrors.biography
+                          fieldErrors[language === "el" ? "biography" : "biographyEn"]
                             ? "rounded-xl ring-2 ring-rose-400"
                             : ""
                         }
                       >
-                        <RichTextEditor
+                        <RichTextEditor key={language}
                           value={language === "el" ? data.biography : data.biographyEn ?? ""}
                           onChange={(html) => {
                             setData((s) => ({
@@ -894,7 +889,7 @@ export default function ManagementHomePage() {
                         />
                       </div>
 
-                      <FormFieldError errors={fieldErrors.biography} />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "biography" : "biographyEn"]} />
                     </div>
                   </div>
 
@@ -906,19 +901,19 @@ export default function ManagementHomePage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-2">
                         Περιεχόμενο Φιλοσοφίας{" "}
-                        <span className="text-rose-600" aria-hidden="true">
+                        {language === "el" && <span className="text-rose-600" aria-hidden="true">
                           *
-                        </span>
+                        </span>}
                       </label>
 
                       <div
                         className={
-                          fieldErrors.phylosophy
+                          fieldErrors[language === "el" ? "phylosophy" : "phylosophyEn"]
                             ? "rounded-xl ring-2 ring-rose-400"
                             : ""
                         }
                       >
-                        <RichTextEditor
+                        <RichTextEditor key={language}
                           value={language === "el" ? data.phylosophy : data.phylosophyEn ?? ""}
                           onChange={(html) => {
                             setData((s) => ({
@@ -934,7 +929,7 @@ export default function ManagementHomePage() {
                         />
                       </div>
 
-                      <FormFieldError errors={fieldErrors.phylosophy} />
+                      <FormFieldError errors={fieldErrors[language === "el" ? "phylosophy" : "phylosophyEn"]} />
                     </div>
                   </div>
 
@@ -994,8 +989,8 @@ export default function ManagementHomePage() {
                       className={cx(
                         "inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-semibold transition",
                         saving
-                          ? "bg-[rgba(var(--primary),0.7)] text-white cursor-wait"
-                          : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                          ? "bg-[rgb(var(--primary)/0.7)] text-button-text cursor-wait"
+                          : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
                       )}
                     >
                       {saving ? "ΑΠΟΘΗΚΕΥΣΗ…" : "ΑΠΟΘΗΚΕΥΣΗ"}
@@ -1003,13 +998,14 @@ export default function ManagementHomePage() {
 
                     <button
                       type="button"
+                      disabled={saving}
                       onClick={onResetLocal}
                       className="inline-flex items-center justify-center rounded-full border border-rose-200 bg-white px-4 py-2 text-sm text-rose-700 hover:border-rose-300 transition"
                     >
                       Τοπική επαναφορά
                     </button>
                   </div>
-                </>
+                </div>
               )}
             </Card>
 
@@ -1104,6 +1100,7 @@ export default function ManagementHomePage() {
           title={generalError?.title}
           message={generalError?.message ?? ""}
           onClose={closeGeneralError}
+          onRetry={loadFailed ? () => { void loadHome(); } : undefined}
         />
         <BilingualSaveWarning {...saveGuard.warningProps} />
       </div>

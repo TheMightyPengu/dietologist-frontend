@@ -45,9 +45,10 @@ export const ContactInfoApi = {
     }
   },
 
-  async update(id: number, payload: ContactInfoPostDto): Promise<void> {
+  async update(id: number, payload: ContactInfoPostDto): Promise<ContactInfoGetDto> {
     try {
-      await api.put(`${base}/${id}`, payload);
+      const { data } = await api.put<ContactInfoGetDto>(`${base}/${id}`, payload);
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

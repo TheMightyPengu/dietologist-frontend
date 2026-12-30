@@ -1,8 +1,8 @@
 .rich-text-editor {
   width: 100%;
-  border: 1px solid rgba(120, 140, 120, 0.25);
+  border: 1px solid rgb(var(--ink) / 0.25);
   border-radius: 16px;
-  background: var(--surface, #ffffff);
+  background: rgb(var(--surface));
   overflow: hidden;
 }
 
@@ -12,17 +12,17 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 10px;
-  border-bottom: 1px solid rgba(120, 140, 120, 0.18);
-  background: color-mix(in srgb, var(--surface, #ffffff) 92%, var(--accent, #8bbf73));
+  border-bottom: 1px solid rgb(var(--ink) / 0.18);
+  background: color-mix(in srgb, rgb(var(--surface)) 92%, rgb(var(--accent)));
 }
 
 .rich-text-editor__toolbar button,
 .rich-text-editor__toolbar select {
   min-height: 34px;
-  border: 1px solid rgba(120, 140, 120, 0.28);
+  border: 1px solid rgb(var(--ink) / 0.28);
   border-radius: 10px;
-  background: var(--surface, #ffffff);
-  color: var(--text, #263326);
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -55,8 +55,8 @@
 
 .rich-text-editor__toolbar button:hover,
 .rich-text-editor__toolbar select:hover {
-  border-color: color-mix(in srgb, var(--accent, #8bbf73) 70%, #000000);
-  background: color-mix(in srgb, var(--surface, #ffffff) 88%, var(--accent, #8bbf73));
+  border-color: color-mix(in srgb, rgb(var(--accent)) 70%, #000000);
+  background: color-mix(in srgb, rgb(var(--surface)) 88%, rgb(var(--accent)));
 }
 
 .rich-text-editor__toolbar button:active {
@@ -64,9 +64,9 @@
 }
 
 .rich-text-editor__toolbar button.is-active {
-  border-color: var(--accent, #8bbf73);
-  background: color-mix(in srgb, var(--accent, #8bbf73) 18%, var(--surface, #ffffff));
-  color: var(--accent-dark, #3f7a3d);
+  border-color: rgb(var(--accent));
+  background: color-mix(in srgb, rgb(var(--accent)) 18%, rgb(var(--surface)));
+  color: rgb(var(--primary-dark));
 }
 
 .rich-text-editor__toolbar button:disabled {
@@ -82,12 +82,12 @@
   width: 1px;
   height: 28px;
   margin: 0 4px;
-  background: rgba(120, 140, 120, 0.25);
+  background: rgb(var(--ink) / 0.25);
 }
 
 .rich-text-editor__content {
   padding: 18px;
-  color: var(--text, #263326);
+  color: rgb(var(--ink));
   font-size: 16px;
   line-height: 1.75;
   outline: none;
@@ -102,7 +102,7 @@
 .rich-text-editor__content h4 {
   margin: 22px 0 12px;
   line-height: 1.25;
-  color: var(--heading, var(--text, #263326));
+  color: rgb(var(--ink));
 }
 
 .rich-text-editor__content h2 {
@@ -159,7 +159,7 @@
 }
 
 .rich-text-editor__content a {
-  color: var(--accent, #6ca85f);
+  color: rgb(var(--accent));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -167,16 +167,16 @@
 .rich-text-editor__content blockquote {
   margin: 18px 0;
   padding: 12px 16px;
-  border-left: 4px solid var(--accent, #8bbf73);
+  border-left: 4px solid rgb(var(--accent));
   border-radius: 10px;
-  background: color-mix(in srgb, var(--surface, #ffffff) 88%, var(--accent, #8bbf73));
+  background: color-mix(in srgb, rgb(var(--surface)) 88%, rgb(var(--accent)));
 }
 
 .rich-text-editor__content .is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: rgba(80, 95, 80, 0.55);
+  color: rgb(var(--muted) / 0.55);
   pointer-events: none;
 }
 

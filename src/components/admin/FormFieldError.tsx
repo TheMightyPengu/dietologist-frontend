@@ -22,7 +22,7 @@ export default function FormFieldError({
       aria-live="polite"
     >
       {messages.map((message, index) => (
-        <p
+        <p data-field-message
           key={`${message}-${index}`}
           className="!m-0 !text-sm !font-medium !text-rose-600"
         >

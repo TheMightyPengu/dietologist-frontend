@@ -58,7 +58,7 @@
   background: none;
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.25));
+  filter: drop-shadow(0 0 10px rgb(var(--primary) / 0.25));
 
   @for $i from 1 through 54 {
     &:nth-of-type(#{$i}) {

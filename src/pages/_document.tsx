@@ -1,4 +1,5 @@
 import Document, { Html, Head, Main, NextScript } from 'next/document';
+import { DEFAULT_MAIN_THEME, themeBootstrap } from '@/lib/Websitetheme';
 
 export default class MyDocument extends Document {
   render() {
@@ -7,7 +8,8 @@ export default class MyDocument extends Document {
           <Head>
           {/* Meta defaults */}
           <meta charSet="utf-8" />
-          <meta name="theme-color" content="#8484d1" />
+          <meta name="theme-color" content={DEFAULT_MAIN_THEME.primary} />
+          <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
           <link rel="icon" href="/favicon.ico" />
 
           {/* Fonts: Noto Sans + Roboto */}

@@ -206,9 +206,9 @@ function SectionCard({
   right?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)]">
+    <div className="rounded-2xl bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)]">
       <div className="flex items-center justify-between gap-3 px-4 pt-4">
-        <div className="text-sm font-semibold text-slate-900">{title}</div>
+        <div className="text-sm font-semibold text-ink">{title}</div>
         {right}
       </div>
       <div className="px-4 pb-4 pt-3">{children}</div>
@@ -523,14 +523,14 @@ export default function RecipesIndex() {
         <link rel="canonical" href="https://example.gr/recipes" />
       </Head>
 
-      <main className="bg-bg text-slate-800">
+      <main className="bg-bg text-ink">
         <section className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10 lg:px-8">
           <header className="mb-7">
             <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
               {pageHeader.title}
             </h1>
 
-            <p className="mt-2 text-slate-600">{pageHeader.description}</p>
+            <p className="mt-2 text-muted">{pageHeader.description}</p>
           </header>
 
           <div className="mb-5 flex items-center justify-between gap-3 lg:hidden">
@@ -538,7 +538,7 @@ export default function RecipesIndex() {
               onClick={openFilters}
               className={classNames(
                 "inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium",
-                "bg-white/90 ring-1 ring-black/10 shadow-[0_10px_24px_rgba(15,23,42,0.06)]",
+                "bg-surface/90 ring-1 ring-black/10 shadow-[0_10px_24px_rgba(15,23,42,0.06)]",
                 "hover:shadow-[0_16px_34px_rgba(15,23,42,0.10)] transition",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
               )}
@@ -546,14 +546,14 @@ export default function RecipesIndex() {
               <FilterIcon />
               {t.recipes.filters.title}
               {mobileActiveCount > 0 && (
-                <span className="ml-1 inline-flex items-center rounded-full bg-primary text-white px-2 py-0.5 text-xs ring-1 ring-primary">
+                <span className="ml-1 inline-flex items-center rounded-full bg-primary text-button-text px-2 py-0.5 text-xs ring-1 ring-primary">
                   {mobileActiveCount}
                 </span>
               )}
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm text-slate-600">{t.recipes.sort.label}</span>
+              <span className="text-sm text-muted">{t.recipes.sort.label}</span>
               <select
                 value={sort}
                 onChange={(e) => {
@@ -561,7 +561,7 @@ export default function RecipesIndex() {
                   setPage(1);
                 }}
                 className={classNames(
-                  "rounded-xl bg-white/90 px-3 py-2 text-sm text-slate-800",
+                  "rounded-xl bg-surface/90 px-3 py-2 text-sm text-ink",
                   "ring-1 ring-black/10 shadow-sm",
                   "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 )}
@@ -597,7 +597,7 @@ export default function RecipesIndex() {
                 >
                   <div className="space-y-4">
                     <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-2">
+                      <div className="text-xs font-semibold text-ink/85 mb-2">
                         {t.recipes.filters.search}
                       </div>
                       <SearchInput
@@ -611,7 +611,7 @@ export default function RecipesIndex() {
                     </div>
 
                     <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-2">
+                      <div className="text-xs font-semibold text-ink/85 mb-2">
                         {t.recipes.filters.category}
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -632,7 +632,7 @@ export default function RecipesIndex() {
                               className={classNames(
                                 "rounded-full px-3 py-1 text-xs font-medium ring-1 transition",
                                 active
-                                  ? "bg-primary text-white ring-primary"
+                                  ? "bg-primary text-button-text ring-primary"
                                   : "bg-primary/10 text-primary ring-primary/30 hover:bg-primary/15",
                                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                               )}
@@ -645,7 +645,7 @@ export default function RecipesIndex() {
                     </div>
 
                     <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-2">
+                      <div className="text-xs font-semibold text-ink/85 mb-2">
                         {t.recipes.filters.prepTime}
                       </div>
                       <select
@@ -655,7 +655,7 @@ export default function RecipesIndex() {
                           setPage(1);
                         }}
                         className={classNames(
-                          "w-full rounded-xl bg-white px-3 py-2 text-sm text-slate-800",
+                          "w-full rounded-xl bg-surface px-3 py-2 text-sm text-ink",
                           "ring-1 ring-black/10 shadow-sm",
                           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         )}
@@ -669,7 +669,7 @@ export default function RecipesIndex() {
                     </div>
 
                     <div>
-                      <div className="text-xs font-semibold text-slate-700 mb-2">
+                      <div className="text-xs font-semibold text-ink/85 mb-2">
                         {t.recipes.filters.with}
                       </div>
                       <TagInput
@@ -688,16 +688,16 @@ export default function RecipesIndex() {
 
             <div className="min-w-0">
               <div className="mb-4 flex min-h-10 items-center justify-between gap-4">
-                <div className="text-sm text-slate-600">
+                <div className="text-sm text-muted">
                   {t.recipes.results.found}{" "}
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-ink">
                     {filtered.length}
                   </span>{" "}
                   {t.recipes.results.recipes}
                 </div>
 
                 <div className="hidden items-center gap-2 lg:flex">
-                  <span className="text-sm text-slate-600">{t.recipes.sort.label}</span>
+                  <span className="text-sm text-muted">{t.recipes.sort.label}</span>
 
                   <select
                     value={sort}
@@ -706,7 +706,7 @@ export default function RecipesIndex() {
                       setPage(1);
                     }}
                     className={classNames(
-                      "rounded-xl bg-white/90 px-3 py-2 text-sm text-slate-800",
+                      "rounded-xl bg-surface/90 px-3 py-2 text-sm text-ink",
                       "ring-1 ring-black/10 shadow-sm",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                     )}
@@ -727,10 +727,10 @@ export default function RecipesIndex() {
                       key={filter.key}
                       className={classNames(
                         "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs",
-                        "bg-white/90 ring-1 ring-black/10 shadow-sm",
+                        "bg-surface/90 ring-1 ring-black/10 shadow-sm",
                       )}
                     >
-                      <span className="text-slate-700">{filter.label}</span>
+                      <span className="text-ink/85">{filter.label}</span>
 
                       <button
                         type="button"
@@ -744,7 +744,7 @@ export default function RecipesIndex() {
                         }}
                         className={classNames(
                           "inline-flex h-5 w-5 items-center justify-center rounded-full",
-                          "text-slate-600 transition hover:bg-black/5 hover:text-slate-900",
+                          "text-muted transition hover:bg-black/5 hover:text-ink",
                           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         )}
                         aria-label={t.recipes.filters.remove}
@@ -769,11 +769,11 @@ export default function RecipesIndex() {
               )}
 
               {fetchError ? (
-                <div className="rounded-2xl bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-8 text-center">
-                  <h3 className="text-lg font-semibold text-slate-900">
+                <div className="rounded-2xl bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-8 text-center">
+                  <h3 className="text-lg font-semibold text-ink">
                     {t.recipes.results.loadErrorTitle}
                   </h3>
-                  <p className="mt-2 text-sm text-slate-600">{fetchError}</p>
+                  <p className="mt-2 text-sm text-muted">{fetchError}</p>
                 </div>
               ) : isLoading ? (
                 <GridSkeleton />
@@ -791,7 +791,7 @@ export default function RecipesIndex() {
                         href={`/recipes/${r.slug}`}
                         className={classNames(
                           "group relative flex flex-col overflow-hidden rounded-2xl",
-                          "bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)]",
+                          "bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)]",
                           "transition will-change-transform",
                           "hover:-translate-y-0.5 hover:shadow-[0_16px_34px_rgba(15,23,42,0.10)] hover:ring-black/10",
                           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -809,7 +809,7 @@ export default function RecipesIndex() {
                           ) : (
                             <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-accent/10 to-warm/15">
                               <div className="absolute inset-0 grid place-items-center">
-                                <div className="flex flex-col items-center gap-2 text-slate-600">
+                                <div className="flex flex-col items-center gap-2 text-muted">
                                   <ImagePlaceholderIcon />
                                   <div className="text-xs font-medium">
                                     {t.recipes.results.noImage}
@@ -835,13 +835,13 @@ export default function RecipesIndex() {
                           </div>
 
                           <div className="min-h-[2.75rem]">
-                            <div className="font-semibold leading-snug line-clamp-2 text-slate-900">
+                            <div className="font-semibold leading-snug line-clamp-2 text-ink">
                               {r.title}
                             </div>
                           </div>
 
                           {stripHtml(r.description) && (
-                            <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
+                            <p className="line-clamp-3 text-sm leading-relaxed text-muted">
                               {stripHtml(r.description)}
                             </p>
                           )}
@@ -856,7 +856,7 @@ export default function RecipesIndex() {
                 <div className="mt-10 flex items-center justify-center gap-2">
                   <button
                     className={classNames(
-                      "px-3 py-2 text-sm rounded-xl bg-white/90 ring-1 ring-black/10 shadow-sm transition",
+                      "px-3 py-2 text-sm rounded-xl bg-surface/90 ring-1 ring-black/10 shadow-sm transition",
                       "disabled:opacity-40 disabled:cursor-not-allowed",
                       "hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -870,7 +870,7 @@ export default function RecipesIndex() {
                   <div className="hidden sm:flex items-center gap-2">
                     {paginateNumbers(totalPages, pageClamped).map((p, i) =>
                       p === "…" ? (
-                        <span key={`dots-${i}`} className="px-2 text-slate-500">
+                        <span key={`dots-${i}`} className="px-2 text-muted">
                           …
                         </span>
                       ) : (
@@ -880,8 +880,8 @@ export default function RecipesIndex() {
                           className={classNames(
                             "min-w-[40px] rounded-full px-3 py-2 text-sm ring-1 transition",
                             p === pageClamped
-                              ? "bg-primary text-white ring-primary shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
-                              : "bg-white/90 text-slate-700 ring-black/10 hover:bg-black/5",
+                              ? "bg-primary text-button-text ring-primary shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                              : "bg-surface/90 text-ink/85 ring-black/10 hover:bg-black/5",
                             "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                           )}
                         >
@@ -891,14 +891,14 @@ export default function RecipesIndex() {
                     )}
                   </div>
 
-                  <div className="sm:hidden text-sm text-slate-700 px-2">
+                  <div className="sm:hidden text-sm text-ink/85 px-2">
                     <span className="font-semibold">{pageClamped}</span> /{" "}
                     {totalPages}
                   </div>
 
                   <button
                     className={classNames(
-                      "px-3 py-2 text-sm rounded-xl bg-white/90 ring-1 ring-black/10 shadow-sm transition",
+                      "px-3 py-2 text-sm rounded-xl bg-surface/90 ring-1 ring-black/10 shadow-sm transition",
                       "disabled:opacity-40 disabled:cursor-not-allowed",
                       "hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -926,17 +926,17 @@ export default function RecipesIndex() {
               onClick={() => setFiltersOpen(false)}
               aria-label={t.recipes.filters.close}
             />
-            <div className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-3xl bg-white shadow-[0_-20px_60px_rgba(0,0,0,0.18)]">
+            <div className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-3xl bg-surface shadow-[0_-20px_60px_rgba(0,0,0,0.18)]">
               <div className="mx-auto max-w-6xl px-4 pt-4 pb-3">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="text-base font-semibold text-slate-900">
+                  <div className="text-base font-semibold text-ink">
                     {t.recipes.filters.title}
                   </div>
                   <button
                     onClick={() => setFiltersOpen(false)}
                     className={classNames(
                       "inline-flex h-9 w-9 items-center justify-center rounded-full",
-                      "bg-black/5 text-slate-700 hover:bg-black/10 transition",
+                      "bg-black/5 text-ink/85 hover:bg-black/10 transition",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                     )}
                     aria-label={t.recipes.filters.close}
@@ -988,7 +988,7 @@ export default function RecipesIndex() {
                             className={classNames(
                               "rounded-full px-3 py-1 text-xs font-medium ring-1 transition",
                               active
-                                ? "bg-primary text-white ring-primary"
+                                ? "bg-primary text-button-text ring-primary"
                                 : "bg-primary/10 text-primary ring-primary/30 hover:bg-primary/15",
                               "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                             )}
@@ -1005,7 +1005,7 @@ export default function RecipesIndex() {
                       value={draftTime}
                       onChange={(e) => setDraftTime(e.target.value)}
                       className={classNames(
-                        "w-full rounded-xl bg-white px-3 py-2 text-sm text-slate-800",
+                        "w-full rounded-xl bg-surface px-3 py-2 text-sm text-ink",
                         "ring-1 ring-black/10 shadow-sm",
                         "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       )}
@@ -1028,7 +1028,7 @@ export default function RecipesIndex() {
                 </div>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 border-t border-black/5 bg-white">
+              <div className="absolute inset-x-0 bottom-0 border-t border-black/5 bg-surface">
                 <div className="mx-auto max-w-6xl px-4 py-3 flex gap-3">
                   <button
                     onClick={() => {
@@ -1039,7 +1039,7 @@ export default function RecipesIndex() {
                     }}
                     className={classNames(
                       "flex-1 rounded-xl px-4 py-3 text-sm font-semibold",
-                      "bg-white ring-1 ring-black/10 shadow-sm",
+                      "bg-surface ring-1 ring-black/10 shadow-sm",
                       "hover:bg-black/5 transition",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                     )}
@@ -1049,7 +1049,7 @@ export default function RecipesIndex() {
                   <button
                     onClick={applyDrawerFilters}
                     className={classNames(
-                      "flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white",
+                      "flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-button-text",
                       "bg-primary shadow-[0_16px_34px_rgba(15,23,42,0.10)]",
                       "hover:opacity-95 transition",
                       "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
@@ -1079,8 +1079,8 @@ function Chip({
     "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 transition";
   const tones: Record<typeof tone, string> = {
     soft: "bg-accent/10 text-accent ring-accent/30",
-    active: "bg-primary text-white ring-primary",
-    muted: "bg-slate-100 text-slate-700 ring-slate-200",
+    active: "bg-primary text-button-text ring-primary",
+    muted: "bg-surface-soft text-ink/85 ring-theme-border",
   };
   return <span className={classNames(base, tones[tone])}>{children}</span>;
 }
@@ -1090,7 +1090,7 @@ function GlassBadge({ children }: { children: React.ReactNode }) {
     <span
       className={classNames(
         "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
-        "bg-white/70 text-slate-800 ring-1 ring-black/10 backdrop-blur",
+        "bg-surface/70 text-ink ring-1 ring-black/10 backdrop-blur",
         "shadow-sm",
       )}
     >
@@ -1111,7 +1111,7 @@ function SearchInput({
   const t = useTranslations();
   return (
     <div className="relative">
-      <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+      <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted/80">
         <SearchIcon />
       </div>
       <input
@@ -1119,7 +1119,7 @@ function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={classNames(
-          "w-full rounded-xl bg-white pl-9 pr-9 py-2 text-sm text-slate-800",
+          "w-full rounded-xl bg-surface pl-9 pr-9 py-2 text-sm text-ink",
           "ring-1 ring-black/10 shadow-sm",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         )}
@@ -1130,7 +1130,7 @@ function SearchInput({
           onClick={() => onChange("")}
           className={classNames(
             "absolute right-2 top-1/2 -translate-y-1/2",
-            "h-7 w-7 rounded-full text-slate-500 hover:text-slate-900 hover:bg-black/5 transition",
+            "h-7 w-7 rounded-full text-muted hover:text-ink hover:bg-black/5 transition",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           )}
           aria-label={t.recipes.filters.removeSearch}
@@ -1178,7 +1178,7 @@ function TagInput({
           }}
           placeholder={placeholder}
           className={classNames(
-            "w-full rounded-xl bg-white px-3 py-2 text-sm text-slate-800",
+            "w-full rounded-xl bg-surface px-3 py-2 text-sm text-ink",
             "ring-1 ring-black/10 shadow-sm",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           )}
@@ -1228,21 +1228,21 @@ function TagInput({
 
 function SidebarSkeleton() {
   return (
-    <div className="rounded-2xl bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-4">
-      <div className="h-4 w-24 rounded bg-slate-200 animate-pulse" />
+    <div className="rounded-2xl bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-4">
+      <div className="h-4 w-24 rounded bg-theme-border animate-pulse" />
       <div className="mt-4 space-y-3">
-        <div className="h-10 w-full rounded-xl bg-slate-200 animate-pulse" />
-        <div className="h-3 w-28 rounded bg-slate-200 animate-pulse" />
+        <div className="h-10 w-full rounded-xl bg-theme-border animate-pulse" />
+        <div className="h-3 w-28 rounded bg-theme-border animate-pulse" />
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-7 w-20 rounded-full bg-slate-200 animate-pulse"
+              className="h-7 w-20 rounded-full bg-theme-border animate-pulse"
             />
           ))}
         </div>
-        <div className="h-3 w-32 rounded bg-slate-200 animate-pulse" />
-        <div className="h-10 w-full rounded-xl bg-slate-200 animate-pulse" />
+        <div className="h-3 w-32 rounded bg-theme-border animate-pulse" />
+        <div className="h-10 w-full rounded-xl bg-theme-border animate-pulse" />
       </div>
     </div>
   );
@@ -1254,17 +1254,17 @@ function GridSkeleton() {
       {Array.from({ length: 9 }).map((_, i) => (
         <div
           key={i}
-          className="rounded-2xl bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] overflow-hidden"
+          className="rounded-2xl bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] overflow-hidden"
         >
-          <div className="aspect-[16/10] bg-slate-200 animate-pulse" />
+          <div className="aspect-[16/10] bg-theme-border animate-pulse" />
           <div className="p-4 space-y-3">
-            <div className="h-6 w-20 rounded-full bg-slate-200 animate-pulse" />
-            <div className="h-4 w-3/4 rounded bg-slate-200 animate-pulse" />
-            <div className="h-4 w-2/3 rounded bg-slate-200 animate-pulse" />
+            <div className="h-6 w-20 rounded-full bg-theme-border animate-pulse" />
+            <div className="h-4 w-3/4 rounded bg-theme-border animate-pulse" />
+            <div className="h-4 w-2/3 rounded bg-theme-border animate-pulse" />
             <div className="flex gap-2 pt-2">
-              <div className="h-7 w-16 rounded-full bg-slate-200 animate-pulse" />
-              <div className="h-7 w-20 rounded-full bg-slate-200 animate-pulse" />
-              <div className="h-7 w-14 rounded-full bg-slate-200 animate-pulse" />
+              <div className="h-7 w-16 rounded-full bg-theme-border animate-pulse" />
+              <div className="h-7 w-20 rounded-full bg-theme-border animate-pulse" />
+              <div className="h-7 w-14 rounded-full bg-theme-border animate-pulse" />
             </div>
           </div>
         </div>
@@ -1276,21 +1276,21 @@ function GridSkeleton() {
 function EmptyState({ onClear }: { onClear: () => void }) {
   const t = useTranslations();
   return (
-    <div className="rounded-2xl bg-white/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-8 text-center">
+    <div className="rounded-2xl bg-surface/90 ring-1 ring-black/5 shadow-[0_10px_24px_rgba(15,23,42,0.06)] p-8 text-center">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/20">
         <SearchIcon />
       </div>
-      <h3 className="mt-4 text-lg font-semibold text-slate-900">
+      <h3 className="mt-4 text-lg font-semibold text-ink">
         {t.recipes.results.none}
       </h3>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-muted">
         {t.recipes.results.noneDescription}
       </p>
       <button
         onClick={onClear}
         className={classNames(
           "mt-5 inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold",
-          "bg-primary text-white shadow-[0_16px_34px_rgba(15,23,42,0.10)]",
+          "bg-primary text-button-text shadow-[0_16px_34px_rgba(15,23,42,0.10)]",
           "hover:opacity-95 transition",
           "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         )}

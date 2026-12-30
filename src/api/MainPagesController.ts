@@ -201,10 +201,11 @@ export const MainPagesApi = {
     }
   },
 
-  async update(id: number, payload: MainPagePostDto): Promise<void> {
+  async update(id: number, payload: MainPagePostDto): Promise<MainPageGetDto> {
     try {
       const fd = buildFormData(payload);
-      await api.put(`${base}/${id}`, fd);
+      const { data } = await api.put<MainPageGetDto>(`${base}/${id}`, fd);
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

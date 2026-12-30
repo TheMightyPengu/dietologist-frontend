@@ -1,6 +1,6 @@
 import type {
   WebsiteThemeGetDto,
-  WebsiteThemeUpdateDto,
+  WebsitePalette,
 } from "@/api/WebsiteThemeController";
 
 export type MainThemeColors = {
@@ -28,7 +28,7 @@ function clamp(value: number): number {
 }
 
 export function isValidHexColor(value: string): boolean {
-  return /^#[0-9a-fA-F]{6}$/.test(value.trim());
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
 }
 
 function normalizeHex(value: string): string {
@@ -132,7 +132,7 @@ function getReadableTextColor(background: string): string {
 
 export function generateWebsiteTheme(
   mainColors: MainThemeColors
-): WebsiteThemeUpdateDto {
+): WebsitePalette {
   const primary = safeHex(
     mainColors.primary,
     DEFAULT_MAIN_THEME.primary
@@ -204,7 +204,7 @@ export function generateWebsiteTheme(
 }
 
 export function getMainThemeColors(
-  theme: WebsiteThemeGetDto | WebsiteThemeUpdateDto
+  theme: WebsiteThemeGetDto | WebsitePalette
 ): MainThemeColors {
   return {
     primary: safeHex(
@@ -229,76 +229,71 @@ export function getMainThemeColors(
   };
 }
 
-export const DEFAULT_THEME: WebsiteThemeUpdateDto =
+export const DEFAULT_THEME: WebsitePalette =
   generateWebsiteTheme(DEFAULT_MAIN_THEME);
 
-function hexToRgbValues(
-  hex: string | null | undefined
-): string | null {
-  if (!hex || !isValidHexColor(hex)) {
-    return null;
+const variables: Record<keyof WebsitePalette, string> = {
+  primary: "--primary",
+  primaryDark: "--primary-dark",
+  accent: "--accent",
+  accentSoft: "--accent-soft",
+  warm: "--warm",
+  background: "--bg",
+  surface: "--surface",
+  surfaceSoft: "--surface-soft",
+  ink: "--ink",
+  muted: "--muted",
+  border: "--border",
+  buttonText: "--button-text",
+  backgroundGradientOne: "--background-gradient-one",
+  backgroundGradientTwo: "--background-gradient-two",
+  backgroundGradientThree: "--background-gradient-three",
+};
+const keys = Object.keys(variables) as (keyof WebsitePalette)[];
+const cacheKey = "website-theme-v1";
+
+export function normalizeTheme(data: WebsiteThemeGetDto): WebsiteThemeGetDto {
+  if (data?.id !== 1 || !Number.isSafeInteger(data.revision) || data.revision < 1) {
+    throw new Error("Invalid website theme response");
   }
-
-  const color = hexToRgb(hex);
-
-  return `${color.red} ${color.green} ${color.blue}`;
+  const palette = generateWebsiteTheme(getMainThemeColors(data));
+  // Preserve saved shades, including those from an earlier palette generator.
+  for (const key of keys) {
+    if (isValidHexColor(data[key])) palette[key] = normalizeHex(data[key]);
+  }
+  return { ...palette, id: data.id, revision: data.revision };
 }
 
-function setColorVariable(
-  variableName: string,
-  hexColor: string | null | undefined
-): void {
-  if (typeof document === "undefined") {
-    return;
+export function applyTheme(theme: WebsiteThemeGetDto) {
+  for (const key of keys) {
+    const { red, green, blue } = hexToRgb(theme[key]);
+    document.documentElement.style.setProperty(variables[key], `${red} ${green} ${blue}`);
   }
-
-  const rgbValues = hexToRgbValues(hexColor);
-
-  if (!rgbValues) {
-    console.warn(
-      `Invalid theme color for ${variableName}: ${hexColor}`
-    );
-    return;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.primary);
+  try {
+    // A suspended tab may finish its older GET before processing a broadcast.
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+    if (!Number.isSafeInteger(cached?.revision) || cached.revision <= theme.revision) {
+      localStorage.setItem(cacheKey, JSON.stringify(theme));
+    }
+  } catch {
+    // Private browsing or a full storage quota must not prevent a save.
   }
-
-  document.documentElement.style.setProperty(
-    variableName,
-    rgbValues
-  );
 }
 
-export function applyTheme(
-  theme: WebsiteThemeGetDto | WebsiteThemeUpdateDto
-): void {
-  setColorVariable("--primary", theme.primary);
-  setColorVariable("--primary-dark", theme.primaryDark);
-
-  setColorVariable("--accent", theme.accent);
-  setColorVariable("--accent-soft", theme.accentSoft);
-  setColorVariable("--warm", theme.warm);
-
-  setColorVariable("--bg", theme.background);
-  setColorVariable("--surface", theme.surface);
-  setColorVariable("--surface-soft", theme.surfaceSoft);
-
-  setColorVariable("--ink", theme.ink);
-  setColorVariable("--muted", theme.muted);
-  setColorVariable("--border", theme.border);
-
-  setColorVariable("--button-text", theme.buttonText);
-
-  setColorVariable(
-    "--background-gradient-one",
-    theme.backgroundGradientOne
-  );
-
-  setColorVariable(
-    "--background-gradient-two",
-    theme.backgroundGradientTwo
-  );
-
-  setColorVariable(
-    "--background-gradient-three",
-    theme.backgroundGradientThree
-  );
-}
+// Paint the last confirmed colours before hydration. This never skips the API read.
+// Only known property names and six-digit hex values can enter the stylesheet.
+export const themeBootstrap = `(function () {
+  try {
+    var theme = JSON.parse(localStorage.getItem("${cacheKey}"));
+    if (!theme) return;
+    var vars = ${JSON.stringify(variables)};
+    Object.keys(vars).forEach(function (key) {
+      var hex = theme[key];
+      if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return;
+      var n = parseInt(hex.slice(1), 16);
+      document.documentElement.style.setProperty(vars[key], [n >> 16, n >> 8 & 255, n & 255].join(' '));
+      if (key === 'primary') document.querySelector('meta[name="theme-color"]').content = hex;
+    });
+  } catch (_) {}
+})();`;

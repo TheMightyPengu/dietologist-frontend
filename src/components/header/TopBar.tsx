@@ -127,16 +127,16 @@ export default function TopBar() {
       ].join(" ")}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between h-11 text-[12px]">
-        <div className="flex min-w-0 items-center gap-1 whitespace-nowrap text-slate-600 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-1 whitespace-nowrap text-muted sm:gap-3">
           <a
             href={`tel:${phone.replace(/\s+/g, "")}`}
             className={[
               "flex items-center gap-2 rounded-md px-2 py-1 transition",
-              "text-slate-600 hover:text-accent",
+              "text-muted hover:text-accent",
               "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
             ].join(" ")}
           >
-            <span className="text-slate-500">{Icon.Phone}</span>
+            <span className="text-muted">{Icon.Phone}</span>
             <span className="hidden sm:inline">{phone}</span>
           </a>
 
@@ -146,11 +146,11 @@ export default function TopBar() {
             href={`mailto:${email}`}
             className={[
               "flex items-center gap-2 rounded-md px-2 py-1 transition",
-              "text-slate-600 hover:text-accent",
+              "text-muted hover:text-accent",
               "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
             ].join(" ")}
           >
-            <span className="text-slate-500">{Icon.Mail}</span>
+            <span className="text-muted">{Icon.Mail}</span>
             <span className="hidden md:inline">{email}</span>
           </a>
         </div>
@@ -169,7 +169,7 @@ export default function TopBar() {
               aria-label={s.label}
               className={[
                 "flex h-8 w-8 items-center justify-center rounded-full transition",
-                "bg-white/70 text-slate-600 ring-1 ring-accent/20",
+                "bg-surface/70 text-muted ring-1 ring-accent/20",
                 "hover:bg-accent/10 hover:text-accent hover:ring-accent/30",
                 "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
               ].join(" ")}

@@ -22,23 +22,96 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-api.interceptors.response.use(
-  (response) => response,
-  (error: unknown) => {
-    if (
-      axios.isAxiosError(error) &&
-      error.response?.status === 401 &&
-      typeof window !== "undefined" &&
-      window.location.pathname.startsWith("/dashboard") &&
-      window.location.pathname !== "/dashboard/login"
-    ) {
-      const next =
-        `${window.location.pathname}${window.location.search}`;
+function inDashboard() {
+  return typeof window !== "undefined" &&
+    /^\/(?:(?:el|en)\/)?dashboard(?!\/login(?:\/|$))(?:\/|$)/.test(window.location.pathname);
+}
 
-      window.location.href =
-        `/dashboard/login?next=${encodeURIComponent(next)}`;
+// Keep only a random ID for an unacknowledged creation. Never persist draft data.
+// sessionStorage survives a reload in this tab. The map covers blocked storage.
+const pendingCreates = new Map<string, string>();
+
+function creationKey(url: string) {
+  let key = pendingCreates.get(url);
+  try {
+    key ??= sessionStorage.getItem("admin-create:" + url) ?? undefined;
+  } catch { /* Storage is optional. */ }
+  if (!key || !/^[a-f0-9]{32}$/.test(key)) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  pendingCreates.set(url, key);
+  try { sessionStorage.setItem("admin-create:" + url, key); } catch { /* Memory only. */ }
+  return key;
+}
+
+function acknowledgeCreation(url: string, key: unknown, replay = false) {
+  if (!key || pendingCreates.get(url) !== key) return;
+  // After a replay, keep blocking this open form until the advised refresh.
+  if (!replay) pendingCreates.delete(url);
+  try { sessionStorage.removeItem("admin-create:" + url); } catch { /* Memory only. */ }
+}
+
+// Inspect only the signature. Declared MIME types alone can be misleading.
+async function matchesFileType(file: File) {
+  const bytes = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+  const header = String.fromCharCode(...bytes);
+  switch (file.type) {
+    case "image/jpeg": return header.startsWith("\xff\xd8\xff");
+    case "image/png": return header.startsWith("\x89PNG\r\n\x1a\n");
+    case "image/webp": return header.startsWith("RIFF") && header.slice(8, 12) === "WEBP";
+    case "application/pdf": return header.includes("%PDF-");
+    default: return false;
+  }
+}
+
+api.interceptors.request.use(async config => {
+  if (!inDashboard()) return config;
+
+  if (config.data instanceof FormData) {
+    let bytes = 128;
+    const encoder = new TextEncoder();
+    const fields: ApiFieldErrors = Object.create(null);
+    for (const [key, value] of config.data.entries()) {
+      bytes += 256 + encoder.encode(key).byteLength;
+      bytes += typeof value === "string"
+        ? encoder.encode(value.replace(/\r?\n/g, "\r\n")).byteLength
+        : value.size + encoder.encode(value.name).byteLength;
+      if (value instanceof File && !await matchesFileType(value).catch(() => false)) {
+        fields[normalizeFieldName(key)] = ["file format"];
+      }
     }
+    if (Object.keys(fields).length) {
+      throw { status: 400, code: "validation_error", title: "", message: getStatusMessage(400), fieldErrors: fields };
+    }
+    if (bytes > 25 * 1024 * 1024) {
+      throw { status: 413, code: "upload_limit", title: "", message: getStatusMessage(413), fieldErrors: {} };
+    }
+  }
 
+  const url = config.url ?? "";
+  if (config.method === "post" &&
+      /^\/(Articles|Recipes|Seminars|ProvidedServices|Ebooks|MainPages|ContactInfo)$/.test(url)) {
+    config.headers.set("Idempotency-Key", creationKey(url));
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  response => {
+    const url = response.config.url ?? "";
+    if (pendingCreates.has(url) && response.config.method === "post") {
+      acknowledgeCreation(url, response.config.headers.get("Idempotency-Key"));
+    }
+    return response;
+  },
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.data?.code === "already_saved") {
+      acknowledgeCreation(error.config?.url ?? "", error.config?.headers.get("Idempotency-Key"), true);
+    }
+    if (axios.isAxiosError(error) && error.response?.status === 401 && inDashboard()) {
+      window.dispatchEvent(new Event("admin-session-expired"));
+    }
     return Promise.reject(error);
   }
 );
@@ -46,6 +119,7 @@ api.interceptors.response.use(
 export type ApiFieldErrors = Record<string, string[]>;
 
 export type ApiErrorResponse = {
+  requestId?: string;
   status?: number;
   code?: string;
   error?: string;
@@ -54,11 +128,13 @@ export type ApiErrorResponse = {
 };
 
 export type ApiError = {
+  method?: string;
   status: number;
   code: string | null;
   title: string;
   message: string;
   fieldErrors: ApiFieldErrors;
+  requestId?: string;
   details?: unknown;
 };
 
@@ -79,18 +155,9 @@ function isRecord(
 }
 
 function normalizeFieldName(field: string): string {
-  const cleanField = field.includes(".")
-    ? field.split(".").at(-1) ?? field
-    : field;
-
-  if (!cleanField) {
-    return "form";
-  }
-
-  return (
-    cleanField.charAt(0).toLowerCase() +
-    cleanField.slice(1)
-  );
+  return field.replace(/^\$\.?/, "").split(".")
+    .map(part => part.charAt(0).toLowerCase() + part.slice(1))
+    .join(".") || "form";
 }
 
 function normalizeMessages(value: unknown): string[] {
@@ -118,10 +185,10 @@ function normalizeFieldErrors(
   value: unknown
 ): ApiFieldErrors {
   if (!isRecord(value)) {
-    return {};
+    return Object.create(null);
   }
 
-  const result: ApiFieldErrors = {};
+  const result: ApiFieldErrors = Object.create(null);
 
   for (const [field, messages] of Object.entries(value)) {
     const normalizedMessages =
@@ -202,15 +269,18 @@ function parseResponseData(
   const legacyFieldErrors =
     normalizeFieldErrors(data.errors);
 
+  for (const [field, messages] of Object.entries(newFieldErrors)) {
+    legacyFieldErrors[field] = [...new Set([...(legacyFieldErrors[field] ?? []), ...messages])];
+  }
+
   return {
+    requestId: typeof data.requestId === "string" && /^[a-f0-9]{32}$/i.test(data.requestId)
+      ? data.requestId : undefined,
     status,
     code,
     title,
     message,
-    fieldErrors: {
-      ...legacyFieldErrors,
-      ...newFieldErrors,
-    },
+    fieldErrors: legacyFieldErrors,
   };
 }
 
@@ -240,6 +310,13 @@ function getStatusMessage(status: number): string {
 export const toApiError = (
   error: unknown
 ): ApiError => {
+  if (isRecord(error) && typeof error.status === "number" &&
+      (typeof error.code === "string" || error.code === null) &&
+      typeof error.title === "string" && typeof error.message === "string" &&
+      isRecord(error.fieldErrors)) {
+    return error as ApiError;
+  }
+
   if (axios.isAxiosError(error)) {
     const axiosError =
       error as AxiosError<unknown>;
@@ -257,6 +334,8 @@ export const toApiError = (
 
     return {
       status,
+      method: axiosError.config?.method,
+      requestId: parsed.requestId,
       code: parsed.code ?? null,
       title:
         parsed.title ??

@@ -10,7 +10,7 @@ export type RecipesGetDto = {
   categoryEn?: string | null;
   instructions: string;
   instructionsEn?: string | null;
-  timeToPrepare: number;
+  timeToPrepare: number | null;
   description: string;
   descriptionEn?: string | null;
   imageAltText?: string | null;
@@ -28,7 +28,7 @@ export type RecipesPostDto = {
   categoryEn?: string | null;
   instructions: string;
   instructionsEn?: string | null;
-  timeToPrepare: number;
+  timeToPrepare: number | null;
   description: string;
   descriptionEn?: string | null;
   createdAt: string; // ISO
@@ -48,7 +48,7 @@ function buildFormData(p: RecipesPostDto): FormData {
   fd.append('CategoryEn', p.categoryEn ?? '');
   fd.append('Instructions', p.instructions);
   fd.append('InstructionsEn', p.instructionsEn ?? '');
-  fd.append('TimeToPrepare', String(p.timeToPrepare));
+  if (p.timeToPrepare != null) fd.append('TimeToPrepare', String(p.timeToPrepare));
   fd.append('Description', p.description);
   fd.append('DescriptionEn', p.descriptionEn ?? '');
 
@@ -90,12 +90,13 @@ export const RecipesApi = {
     }
   },
 
-  async update(id: number, payload: RecipesPostDto): Promise<void> {
+  async update(id: number, payload: RecipesPostDto): Promise<RecipesGetDto> {
     try {
       const formData = buildFormData(payload);
-      await api.put(`${base}/${id}`, formData, {
+      const { data } = await api.put<RecipesGetDto>(`${base}/${id}`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

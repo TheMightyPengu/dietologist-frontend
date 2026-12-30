@@ -1,15 +1,8 @@
+import { isRichTextBlank } from "./form-validation";
 import type { ContentLanguage } from "@/components/admin/ContentLanguageSwitch";
 
 export function hasMeaningfulContent(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const text = value
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;|&#160;/gi, " ")
-    .replace(/&[a-z]+;|&#\d+;/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text.length > 0;
+  return typeof value === "string" && !isRichTextBlank(value);
 }
 
 export function findMissingContentLanguage(

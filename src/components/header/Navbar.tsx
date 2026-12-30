@@ -128,11 +128,12 @@ export default function Navbar() {
         href: "/ebook",
       },
 
-      {
-        key: "ceramics",
-        label: t.common.nav.ceramics,
-        href: "/ceramics",
-      },
+      // Ceramics paused.
+      // {
+      //   key: "ceramics",
+      //   label: t.common.nav.ceramics,
+      //   href: "/ceramics",
+      // },
 
       {
         key: "blog",
@@ -313,7 +314,7 @@ export default function Navbar() {
           <button
             className={[
               "lg:hidden inline-flex items-center justify-center rounded-md p-2 transition",
-              "text-slate-700",
+              "text-ink/85",
               "hover:bg-accent/10 hover:text-accent",
               "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
             ].join(" ")}
@@ -354,10 +355,10 @@ export default function Navbar() {
               width={44}
               height={44}
               unoptimized
-              className="h-9 w-9 shrink-0 md:h-14 md:w-14 rounded-full ring-2 ring-accent/25 bg-white/90 object-cover"
+              className="h-9 w-9 shrink-0 md:h-14 md:w-14 rounded-full ring-2 ring-accent/25 bg-surface/90 object-cover"
             />
 
-            <span className="truncate text-sm md:text-lg font-semibold tracking-tight text-slate-800 leading-none">
+            <span className="truncate text-sm md:text-lg font-semibold tracking-tight text-ink leading-none">
               {navbar.title}
             </span>
           </Link>
@@ -404,7 +405,7 @@ export default function Navbar() {
                         aria-label={`${item.label} ${t.common.nav.submenu}`}
                         className={[
                           "inline-flex items-center rounded-md px-1.5 py-2 transition",
-                          "text-slate-600",
+                          "text-muted",
                           "hover:text-accent hover:bg-accent/10",
                           "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
                         ].join(" ")}
@@ -427,7 +428,7 @@ export default function Navbar() {
                       role="menu"
                       className={[
                         "absolute left-0 w-64 rounded-xl p-3 pb-4 pr-3 shadow-xl",
-                        "bg-white",
+                        "bg-surface",
                         "border border-accent/20",
                         isServicesMenu
                           ? "max-h-[23.5rem] overflow-y-auto pr-1 [direction:rtl]"
@@ -443,7 +444,7 @@ export default function Navbar() {
                             onClick={closeAll}
                             className={[
                               "block rounded-lg px-3 py-2.5 text-sm transition navbar-link",
-                              "text-slate-700 hover:text-accent",
+                              "text-ink/85 hover:text-accent",
                               "hover:bg-accent/10",
                               "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
                             ].join(" ")}
@@ -451,7 +452,7 @@ export default function Navbar() {
                             <div className="font-medium">{child.label}</div>
 
                             {child.desc && (
-                              <div className="text-xs text-slate-500">
+                              <div className="text-xs text-muted">
                                 {child.desc}
                               </div>
                             )}
@@ -474,7 +475,7 @@ export default function Navbar() {
               >
                 <ShoppingBag size={19} aria-hidden="true" />
                 {count > 0 && (
-                  <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-white">
+                  <span aria-hidden="true" className="absolute right-0 top-0 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-button-text">
                     {count > 99 ? "99+" : count}
                   </span>
                 )}
@@ -540,10 +541,10 @@ export default function Navbar() {
                       width={48}
                       height={48}
                       unoptimized
-                      className="h-12 w-12 shrink-0 rounded-full bg-white/90 object-cover ring-2 ring-accent/25"
+                      className="h-12 w-12 shrink-0 rounded-full bg-surface/90 object-cover ring-2 ring-accent/25"
                     />
 
-                    <span className="truncate text-base font-semibold text-slate-800">
+                    <span className="truncate text-base font-semibold text-ink">
                       {navbar.title}
                     </span>
                   </Link>
@@ -576,7 +577,7 @@ export default function Navbar() {
                 </div>
 
                 <nav className="flex-1 px-4 py-4">
-                  <div className="overflow-hidden rounded-2xl border border-accent/15 bg-white/60">
+                  <div className="overflow-hidden rounded-2xl border border-accent/15 bg-surface/60">
                     {navItems.map((item, idx) => {
                       const hasChildren = !!item.children?.length;
                       const isOpen = openIdx === idx;
@@ -597,7 +598,7 @@ export default function Navbar() {
                                 "transition",
                                 active
                                   ? "bg-accent/10 text-primary-dark"
-                                  : "text-slate-800 hover:bg-accent/10 hover:text-accent",
+                                  : "text-ink hover:bg-accent/10 hover:text-accent",
                                 "focus-visible:outline-none focus-visible:ring-4",
                                 "focus-visible:ring-inset focus-visible:ring-primary/25",
                               ].join(" ")}
@@ -621,7 +622,7 @@ export default function Navbar() {
                                   setOpenIdx(isOpen ? null : idx);
                                 }}
                               >
-                                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white text-primary shadow-sm ring-1 ring-accent/20 transition hover:bg-white hover:text-primary">
+                                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-surface text-primary shadow-sm ring-1 ring-accent/20 transition hover:bg-surface hover:text-primary">
                                   <ChevronDown
                                     className={[
                                       "h-5 w-5 transition-transform duration-200",
@@ -658,8 +659,8 @@ export default function Navbar() {
                                         onClick={closeAll}
                                         className={[
                                           "block rounded-xl px-4 py-3",
-                                          "text-sm font-medium text-slate-700",
-                                          "transition hover:bg-white hover:text-accent",
+                                          "text-sm font-medium text-ink/85",
+                                          "transition hover:bg-surface hover:text-accent",
                                           "focus-visible:outline-none focus-visible:ring-4",
                                           "focus-visible:ring-primary/25",
                                         ].join(" ")}

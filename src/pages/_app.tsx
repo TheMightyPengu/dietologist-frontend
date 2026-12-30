@@ -1,5 +1,5 @@
+import AdminSessionPrompt from "@/components/admin/AdminSessionPrompt";
 import type { AppProps } from "next/app";
-import { useEffect, useState } from "react";
 
 import "@/styles/tailwind.css";
 import "@/styles/globals.css";
@@ -9,53 +9,17 @@ import "@/styles/rich-content.scss";
 
 import RootLayout from "@/layout/RootLayout";
 import { CartProvider } from "@/components/cart/CartProvider";
-import { WebsiteThemeApi } from "@/api/WebsiteThemeController";
-import { applyTheme, DEFAULT_THEME } from "@/lib/Websitetheme";
+import WebsiteThemeProvider from "@/components/WebsiteThemeProvider";
 
-export default function MyApp({
-  Component,
-  pageProps,
-}: AppProps) {
-  const [themeLoaded, setThemeLoaded] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const loadTheme = async () => {
-      try {
-        const theme = await WebsiteThemeApi.get();
-
-        if (mounted) {
-          applyTheme(theme);
-        }
-      } catch (error) {
-        console.error("Could not load website theme:", error);
-
-        if (mounted) {
-          applyTheme(DEFAULT_THEME);
-        }
-      } finally {
-        if (mounted) {
-          setThemeLoaded(true);
-        }
-      }
-    };
-
-    void loadTheme();
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
+export default function MyApp({ Component, pageProps, router }: AppProps) {
   return (
-    <CartProvider>
-      <RootLayout>
-        <Component
-          {...pageProps}
-          themeLoaded={themeLoaded}
-        />
-      </RootLayout>
-    </CartProvider>
+    <WebsiteThemeProvider>
+      <CartProvider>
+        <RootLayout>
+          {router.pathname.startsWith("/dashboard") && router.pathname !== "/dashboard/login" && <AdminSessionPrompt />}
+          <Component {...pageProps} />
+        </RootLayout>
+      </CartProvider>
+    </WebsiteThemeProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { useRouter } from "next/router";
 import { useEffect } from "react";
 
 type GeneralErrorDialogProps = {
@@ -5,7 +6,7 @@ type GeneralErrorDialogProps = {
   title?: string;
   message: string;
   onClose: () => void;
-  onRetry?: () => void | Promise<void>;
+  onRetry?: (() => void | Promise<void>) | false;
 };
 
 export default function GeneralErrorDialog({
@@ -15,6 +16,7 @@ export default function GeneralErrorDialog({
   onClose,
   onRetry,
 }: GeneralErrorDialogProps) {
+  const en = useRouter().locale === "en";
   useEffect(() => {
     if (!open) {
       return;
@@ -46,7 +48,7 @@ export default function GeneralErrorDialog({
     >
       <button
         type="button"
-        aria-label="Κλείσιμο"
+        aria-label={en ? "Close" : "Κλείσιμο"}
         onClick={onClose}
         className="absolute inset-0 cursor-default"
       />
@@ -73,16 +75,16 @@ export default function GeneralErrorDialog({
             onClick={onClose}
             className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700"
           >
-            Κλείσιμο
+            {en ? "Close" : "Κλείσιμο"}
           </button>
 
           {onRetry && (
             <button
               type="button"
-              onClick={onRetry}
-              className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => { onClose(); void onRetry(); }}
+              className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-button-text"
             >
-              Δοκιμή ξανά
+              {en ? "Try again" : "Δοκιμή ξανά"}
             </button>
           )}
         </div>

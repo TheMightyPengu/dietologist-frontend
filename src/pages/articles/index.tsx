@@ -403,13 +403,13 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
   const renderFilterSidebar = (inDrawer = false) => (
     <aside
       className={classNames(
-        "rounded-2xl bg-white p-5 ring-1 ring-slate-200",
+        "rounded-2xl bg-surface p-5 ring-1 ring-theme-border",
         !inDrawer && "h-fit self-start lg:sticky lg:top-24",
       )}
       aria-label={t.articles.filters.aria}
     >
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-slate-900">{t.articles.filters.title}</h2>
+        <h2 className="text-sm font-semibold text-ink">{t.articles.filters.title}</h2>
 
         <button
           type="button"
@@ -423,7 +423,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
       <div className="mb-5">
         <label
           htmlFor={inDrawer ? "article-query-drawer" : "article-query"}
-          className="mb-2 block text-sm font-medium text-slate-700"
+          className="mb-2 block text-sm font-medium text-ink/85"
         >
           {t.articles.filters.search}
         </label>
@@ -433,18 +433,18 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t.articles.filters.searchPlaceholder}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20"
+          className="w-full rounded-xl border border-theme-border bg-surface px-3 py-2 outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20"
         />
       </div>
 
       <fieldset className="mb-5">
-        <legend className="mb-2 text-sm font-medium text-slate-700">
+        <legend className="mb-2 text-sm font-medium text-ink/85">
           {t.articles.filters.categories}
         </legend>
 
         <div className="flex flex-col gap-1.5">
           {categories.length === 0 ? (
-            <p className="text-sm text-slate-500">{t.articles.filters.noCategories}</p>
+            <p className="text-sm text-muted">{t.articles.filters.noCategories}</p>
           ) : (
             categories.map((category) => {
               const checked = categorySet.has(category);
@@ -453,7 +453,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                 <label
                   key={category}
                   className={classNames(
-                    "flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 transition hover:bg-slate-50",
+                    "flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 transition hover:bg-surface-soft",
                     checked && "bg-primary/5",
                   )}
                 >
@@ -461,10 +461,10 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleCategory(category)}
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-theme-border text-primary focus:ring-primary"
                   />
 
-                  <span className="text-sm text-slate-800">{category}</span>
+                  <span className="text-sm text-ink">{category}</span>
                 </label>
               );
             })
@@ -473,7 +473,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-slate-700">
+        <legend className="mb-2 text-sm font-medium text-ink/85">
           {t.articles.filters.date}
         </legend>
 
@@ -517,24 +517,24 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
         {datePreset === "custom" && (
           <div className="mt-3 grid grid-cols-1 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-slate-600">{t.articles.filters.from}</label>
+              <label className="mb-1 block text-xs text-muted">{t.articles.filters.from}</label>
 
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(event) => setDateFrom(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-primary/20"
+                className="w-full rounded-xl border border-theme-border px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-primary/20"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-slate-600">{t.articles.filters.to}</label>
+              <label className="mb-1 block text-xs text-muted">{t.articles.filters.to}</label>
 
               <input
                 type="date"
                 value={dateTo}
                 onChange={(event) => setDateTo(event.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-primary/20"
+                className="w-full rounded-xl border border-theme-border px-3 py-2 text-sm outline-none focus:ring-4 focus:ring-primary/20"
               />
             </div>
           </div>
@@ -558,11 +558,11 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
 
       <section className="mx-auto max-w-6xl px-4 py-8 md:px-6 md:py-10 lg:px-8">
         <header className="mb-8">
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
             {pageHeader.title}
           </h1>
 
-          <p className="mt-3 max-w-2xl leading-relaxed text-slate-600">
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted">
             {pageHeader.description}
           </p>
         </header>
@@ -571,7 +571,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
           <button
             type="button"
             onClick={() => setFiltersOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-slate-800 ring-1 ring-slate-200 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-2 text-sm font-medium text-ink ring-1 ring-theme-border transition hover:bg-surface-soft"
           >
             {t.articles.filters.title}
             {activeFilters.length > 0 && (
@@ -582,14 +582,14 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="hidden text-sm text-slate-600 sm:inline">
+            <span className="hidden text-sm text-muted sm:inline">
               {t.articles.sort.label}
             </span>
 
             <select
               value={sortKey}
               onChange={(event) => setSortKey(event.target.value as SortKey)}
-              className="rounded-xl bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200 shadow-sm outline-none focus:ring-2 focus:ring-primary"
+              className="rounded-xl bg-surface px-3 py-2 text-sm text-ink ring-1 ring-theme-border shadow-sm outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="newest">{t.articles.sort.newest}</option>
               <option value="oldest">{t.articles.sort.oldest}</option>
@@ -603,23 +603,23 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
 
           <main>
             <div className="mb-4 flex items-center justify-between gap-4">
-              <div className="text-sm text-slate-600">
+              <div className="text-sm text-muted">
                 {t.articles.results.found}{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-ink">
                   {filteredSorted.length}
                 </span>{" "}
                 {t.articles.results.articles}
               </div>
 
               <div className="hidden items-center gap-2 lg:flex">
-                <span className="text-sm text-slate-600">{t.articles.sort.label}</span>
+                <span className="text-sm text-muted">{t.articles.sort.label}</span>
 
                 <select
                   value={sortKey}
                   onChange={(event) =>
                     setSortKey(event.target.value as SortKey)
                   }
-                  className="rounded-xl bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200 shadow-sm outline-none focus:ring-2 focus:ring-primary"
+                  className="rounded-xl bg-surface px-3 py-2 text-sm text-ink ring-1 ring-theme-border shadow-sm outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="newest">{t.articles.sort.newest}</option>
 
@@ -637,37 +637,37 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                     key={filter.key}
                     type="button"
                     onClick={filter.onRemove}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-800 ring-1 ring-slate-200 transition hover:bg-slate-50"
+                    className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink ring-1 ring-theme-border transition hover:bg-surface-soft"
                   >
                     {filter.label}
-                    <span className="text-slate-400">×</span>
+                    <span className="text-muted/80">×</span>
                   </button>
                 ))}
               </div>
             )}
 
             {loadError ? (
-              <div className="rounded-2xl bg-white p-8 text-center ring-1 ring-slate-200">
-                <h2 className="font-semibold text-slate-900">
+              <div className="rounded-2xl bg-surface p-8 text-center ring-1 ring-theme-border">
+                <h2 className="font-semibold text-ink">
                   {t.articles.results.loadErrorTitle}
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-600">{t.articles.results.loadError}</p>
+                <p className="mt-2 text-sm text-muted">{t.articles.results.loadError}</p>
               </div>
             ) : filteredSorted.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-                <h2 className="font-semibold text-slate-800">
+              <div className="rounded-2xl border border-dashed border-theme-border p-10 text-center">
+                <h2 className="font-semibold text-ink">
                   {t.articles.results.none}
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-muted">
                   {t.articles.results.noneDescription}
                 </p>
 
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white"
+                  className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-button-text"
                 >
                   {t.articles.filters.clear}
                 </button>
@@ -681,8 +681,8 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                         href={`/articles/${encodeURIComponent(article.slug)}`}
                         className="block h-full rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20"
                       >
-                        <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition group-hover:-translate-y-0.5 group-hover:shadow-lg">
-                          <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                        <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-theme-border transition group-hover:-translate-y-0.5 group-hover:shadow-lg">
+                          <div className="relative aspect-[16/10] overflow-hidden bg-surface-soft">
                             {article.hero ? (
                               <Image
                                 src={article.hero}
@@ -693,7 +693,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                               />
                             ) : (
                               <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-primary/15 via-accent/10 to-warm/15">
-                                <div className="flex flex-col items-center gap-2 text-slate-600">
+                                <div className="flex flex-col items-center gap-2 text-muted">
                                   <ImagePlaceholderIcon />
 
                                   <span className="text-xs font-medium">
@@ -705,31 +705,31 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
 
                             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
 
-                            <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-900 ring-1 ring-black/10 backdrop-blur">
+                            <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-ink ring-1 ring-black/10 backdrop-blur">
                               {article.category}
                             </span>
                           </div>
 
                           <div className="flex grow flex-col gap-3 p-5">
                             <div className="flex items-start gap-2">
-                              <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900">
+                              <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-ink">
                                 {article.title}
                               </h2>
 
                               {index === 0 && pageClamped === 1 && (
-                                <span className="mt-0.5 shrink-0 rounded-full bg-warm/25 px-2 py-0.5 text-[11px] font-semibold text-slate-800 ring-1 ring-warm/50">
+                                <span className="mt-0.5 shrink-0 rounded-full bg-warm/25 px-2 py-0.5 text-[11px] font-semibold text-ink ring-1 ring-warm/50">
                                   {t.articles.results.featured}
                                 </span>
                               )}
                             </div>
 
                             {article.excerpt && (
-                              <p className="line-clamp-3 text-sm leading-relaxed text-slate-600">
+                              <p className="line-clamp-3 text-sm leading-relaxed text-muted">
                                 {article.excerpt}
                               </p>
                             )}
 
-                            <div className="mt-auto pt-2 text-xs text-slate-500">
+                            <div className="mt-auto pt-2 text-xs text-muted">
                               <span className="inline-flex items-center gap-1.5">
                                 <span aria-hidden>📅</span>
 
@@ -750,7 +750,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                       setPage((current) => Math.max(1, current - 1))
                     }
                     disabled={pageClamped === 1}
-                    className="rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200 shadow-sm transition hover:shadow disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-theme-border shadow-sm transition hover:shadow disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {t.articles.results.previous}
                   </button>
@@ -761,7 +761,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                         pageNumber === "…" ? (
                           <span
                             key={`dots-${index}`}
-                            className="px-2 text-slate-500"
+                            className="px-2 text-muted"
                           >
                             …
                           </span>
@@ -773,8 +773,8 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                             className={classNames(
                               "min-w-10 rounded-full px-3 py-2 text-sm ring-1 transition",
                               pageNumber === pageClamped
-                                ? "bg-primary text-white ring-primary shadow-sm"
-                                : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50",
+                                ? "bg-primary text-button-text ring-primary shadow-sm"
+                                : "bg-surface text-ink/85 ring-theme-border hover:bg-surface-soft",
                             )}
                           >
                             {pageNumber}
@@ -783,7 +783,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                     )}
                   </div>
 
-                  <div className="px-2 text-sm text-slate-700 sm:hidden">
+                  <div className="px-2 text-sm text-ink/85 sm:hidden">
                     <span className="font-semibold">{pageClamped}</span> /{" "}
                     {totalPages}
                   </div>
@@ -794,7 +794,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
                       setPage((current) => Math.min(totalPages, current + 1))
                     }
                     disabled={pageClamped === totalPages}
-                    className="rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-200 shadow-sm transition hover:shadow disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-xl bg-surface px-3 py-2 text-sm ring-1 ring-theme-border shadow-sm transition hover:shadow disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {t.articles.results.next}
                   </button>
@@ -819,14 +819,14 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
             aria-label={t.articles.filters.close}
           />
 
-          <div className="absolute right-0 top-0 h-full w-[min(92vw,380px)] overflow-y-auto bg-slate-50 p-4 shadow-xl">
+          <div className="absolute right-0 top-0 h-full w-[min(92vw,380px)] overflow-y-auto bg-surface-soft p-4 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">{t.articles.filters.title}</h2>
+              <h2 className="text-lg font-semibold text-ink">{t.articles.filters.title}</h2>
 
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm"
+                className="rounded-xl border border-theme-border bg-surface px-3 py-1.5 text-sm"
               >
                 {t.articles.filters.close}
               </button>
@@ -837,7 +837,7 @@ export default function ArticlesIndex({ articles, loadError }: Props) {
             <button
               type="button"
               onClick={() => setFiltersOpen(false)}
-              className="mt-4 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white"
+              className="mt-4 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-button-text"
             >
               {t.articles.filters.apply}
             </button>
@@ -860,16 +860,16 @@ function RadioRow({
   onChange: () => void;
 }) {
   return (
-    <label className="flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 transition hover:bg-slate-50">
+    <label className="flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 transition hover:bg-surface-soft">
       <input
         type="radio"
         name={name}
         checked={checked}
         onChange={onChange}
-        className="h-4 w-4 border-slate-300 text-primary focus:ring-primary"
+        className="h-4 w-4 border-theme-border text-primary focus:ring-primary"
       />
 
-      <span className="text-sm text-slate-800">{label}</span>
+      <span className="text-sm text-ink">{label}</span>
     </label>
   );
 }

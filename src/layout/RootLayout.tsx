@@ -12,7 +12,7 @@ export default function RootLayout({
   });
 
   return (
-    <div className="min-h-screen bg-bg text-slate-800 antialiased">
+    <div className="min-h-screen bg-bg text-ink antialiased">
       <header
         className={[
           "fixed inset-x-0 top-0 z-50",

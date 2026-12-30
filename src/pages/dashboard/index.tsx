@@ -2,6 +2,8 @@ import Head from "next/head";
 import Link from "next/link";
 import { useTranslations } from "@/components/hooks/useTranslations";
 import { logoutAdmin } from "@/lib/admin-auth";
+import { useEffect, useState } from "react";
+import { PurchaseRequestsApi } from "@/api/PurchaseRequestsController";
 
 /**
  * MANAGEMENT — Dashboard (landing)
@@ -10,14 +12,31 @@ import { logoutAdmin } from "@/lib/admin-auth";
  */
 
 export default function ManagementDashboard() {
-  const { common } = useTranslations();
+  const { requests } = useTranslations();
+  const [pending, setPending] = useState<number>();
+  useEffect(() => {
+    const request = new AbortController();
+    const refresh = () => {
+      PurchaseRequestsApi.pending(request.signal).then(setPending).catch(() => {
+        if (!request.signal.aborted) setPending(undefined);
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      request.abort();
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const tabs = [
+    { key: "requests", label: requests.headingAdmin, href: "/dashboard/purchase-requests" },
     { key: "home", label: "ΑΡΧΙΚΗ", href: "/dashboard/home" },
     { key: "navbar", label: "ΕΜΦΑΝΙΣΗ", href: "/dashboard/navbar" },
     { key: "services", label: "ΥΠΗΡΕΣΙΕΣ", href: "/dashboard/services" },
     { key: "seminars", label: "ΣΕΜΙΝΑΡΙΑ", href: "/dashboard/seminars" },
     { key: "ebook", label: "EBOOK", href: "/dashboard/ebook" },
-    { key: "ceramics", label: common.nav.ceramics, href: "/dashboard/ceramics" },
+    // Ceramics paused. Restore common in useTranslations above when re-enabling.
+    // { key: "ceramics", label: common.nav.ceramics, href: "/dashboard/ceramics" },
     { key: "blog", label: "BLOG", href: "/dashboard/blog" },
     { key: "contact", label: "ΕΠΙΚΟΙΝΩΝΙΑ", href: "/dashboard/contact" },
   ];
@@ -63,10 +82,15 @@ export default function ManagementDashboard() {
                   <Link
                     key={t.key}
                     href={t.href}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))] hover:text-[rgb(var(--primary-dark))] transition"
+                    className="inline-flex flex-wrap items-center justify-center gap-2 rounded-3xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-1.5 text-sm text-[rgb(var(--ink))] transition hover:border-[rgb(var(--primary))] hover:text-[rgb(var(--primary-dark))]"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--primary))]" />
                     {t.label}
+                    {t.key === "requests" && pending !== undefined && (
+                      <span className="rounded-full bg-[rgb(var(--primary))] px-2 py-0.5 text-xs text-[rgb(var(--button-text))]">
+                        {requests.pending} · {pending}
+                      </span>
+                    )}
                   </Link>
                 ))}
               </div>

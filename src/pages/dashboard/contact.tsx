@@ -1,3 +1,6 @@
+import { useRouter } from "next/router";
+import { checkLength, isValidEmail, isValidPhone } from "@/lib/form-validation";
+import type { ApiFieldErrors } from "@/api/_axios-client";
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -13,25 +16,13 @@ import {
   NewsletterSubscribersApi,
   type NewsletterSubscriberGetDto,
 } from "@/api/NewsletterSubscribersController";
-import { type ApiFieldErrors } from "@/api/_axios-client";
 import FormFieldError from "@/components/admin/FormFieldError";
 import GeneralErrorDialog from "@/components/admin/GeneralErrorDialog";
 import BilingualSaveWarning from "@/components/admin/BilingualSaveWarning";
 import ContentLanguageSwitch, { type ContentLanguage } from "@/components/admin/ContentLanguageSwitch";
 import { useBilingualSaveGuard } from "@/components/admin/useBilingualSaveGuard";
 import { useFormErrors } from "@/components/hooks/useFormErrors";
-import {
-  addValidationError,
-  errorInputClass,
-  isValidEmail,
-} from "@/lib/form-validation";
 import PageHeaderEditor from "@/components/admin/PageHeaderEditor";
-import {
-  deleteSeminarRegistration,
-  getSeminarRegistrations,
-  updateSeminarRegistration,
-  type SeminarRegistration,
-} from "@/api/SeminarsController";
 
 const cx = (...c: (string | false | null | undefined)[]) =>
   c.filter(Boolean).join(" ");
@@ -42,7 +33,7 @@ const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({
 }) => (
   <div
     className={cx(
-      "rounded-2xl bg-white backdrop-blur-sm shadow-sm border border-[rgba(var(--border),0.8)]",
+      "rounded-2xl bg-white backdrop-blur-sm shadow-sm border border-[rgb(var(--border)/0.8)]",
       className,
     )}
   >
@@ -51,7 +42,6 @@ const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({
 );
 
 type Tab =
-  | "seminars"
   | "messages"
   | "newsletter"
   | "contactInfo"
@@ -61,12 +51,7 @@ type Tab =
 
 export default function ManagementContactPage() {
   const [active, setActive] = useState<Tab>("messages");
-  const publicPageHref =
-    active === "seminars"
-      ? "/seminars"
-      : active === "calendar"
-        ? "/contact/book"
-        : "/contact/form";
+  const publicPageHref = active === "calendar" ? "/contact/book" : "/contact/form";
 
   return (
     <>
@@ -108,7 +93,6 @@ export default function ManagementContactPage() {
                 { key: "newsletter", label: "Newsletter" },
                 { key: "contactInfo", label: "Contact details" },
                 { key: "calendar", label: "Σελίδα ραντεβού" },
-                { key: "seminars", label: "Συμμετοχές σε σεμινάρια" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -116,8 +100,8 @@ export default function ManagementContactPage() {
                   className={cx(
                     "rounded-full px-4 py-2 text-sm font-medium transition",
                     active === t.key
-                      ? "bg-[rgb(var(--primary))] text-white"
-                      : "border border-[rgba(var(--border),0.9)] bg-white hover:border-[rgb(var(--primary))]",
+                      ? "bg-[rgb(var(--primary))] text-button-text"
+                      : "border border-[rgb(var(--border)/0.9)] bg-white hover:border-[rgb(var(--primary))]",
                   )}
                 >
                   {t.label}
@@ -135,7 +119,6 @@ export default function ManagementContactPage() {
             />
           )}
 
-          {active === "seminars" && <SeminarRegistrationsManager />}
           {active === "messages" && <MessagesManager />}
           {active === "newsletter" && <NewsletterManager />}
           {active === "contactInfo" && <ContactInfoManager />}
@@ -153,305 +136,6 @@ export default function ManagementContactPage() {
   );
 }
 
-function validateSeminarRegistration(value: { name: string; email: string }): ApiFieldErrors {
-  const errors: ApiFieldErrors = {};
-
-  if (!value.name.trim()) {
-    addValidationError(errors, "name", "Το ονοματεπώνυμο είναι υποχρεωτικό.");
-  }
-
-  if (!value.email.trim()) {
-    addValidationError(errors, "email", "Το email είναι υποχρεωτικό.");
-  } else if (!isValidEmail(value.email)) {
-    addValidationError(errors, "email", "Το email δεν είναι έγκυρο.");
-  }
-
-  return errors;
-}
-
-function SeminarRegistrationsManager() {
-  const [registrations, setRegistrations] = useState<SeminarRegistration[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const errors = useFormErrors();
-
-  useEffect(() => {
-    let mounted = true;
-
-    void (async () => {
-      try {
-        setLoading(true);
-        const data = await getSeminarRegistrations();
-        if (mounted) setRegistrations(data);
-      } catch (error: unknown) {
-        if (mounted) {
-          errors.applyApiError(
-            error,
-            "Δεν ήταν δυνατή η φόρτωση των αιτημάτων συμμετοχής.",
-          );
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    })();
-
-    return () => {
-      mounted = false;
-    };
-  }, [errors.applyApiError]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 1600);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
-
-  async function handleSave(
-    registration: SeminarRegistration,
-    payload: { name: string; email: string },
-  ) {
-    try {
-      setBusyId(registration.id);
-      await updateSeminarRegistration(registration.id, payload);
-      setRegistrations((current) =>
-        current.map((item) =>
-          item.id === registration.id ? { ...item, ...payload } : item,
-        ),
-      );
-      setToast("Το αίτημα ενημερώθηκε.");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleDelete(id: number) {
-    if (!confirm("Θέλετε να διαγράψετε αυτό το αίτημα συμμετοχής;")) return;
-
-    try {
-      setBusyId(id);
-      await deleteSeminarRegistration(id);
-      setRegistrations((current) => current.filter((item) => item.id !== id));
-      setToast("Το αίτημα διαγράφηκε.");
-    } catch (error: unknown) {
-      errors.applyApiError(error, "Δεν ήταν δυνατή η διαγραφή του αιτήματος.");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  return (
-    <>
-      <Card className="overflow-hidden">
-        {loading ? (
-          <div className="px-4 py-6 text-center text-sm text-slate-500">
-            Φόρτωση αιτημάτων συμμετοχής…
-          </div>
-        ) : registrations.length === 0 ? (
-          <div className="px-4 py-6 text-center text-sm text-slate-500">
-            Δεν υπάρχουν αιτήματα συμμετοχής σε σεμινάρια.
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {registrations.map((registration) => (
-              <SeminarRegistrationCard
-                key={registration.id}
-                row={registration}
-                busy={busyId === registration.id}
-                onSave={handleSave}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {toast && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
-          {toast}
-        </div>
-      )}
-
-      <GeneralErrorDialog
-        open={Boolean(errors.generalError)}
-        title={errors.generalError?.title}
-        message={errors.generalError?.message ?? ""}
-        onClose={errors.closeGeneralError}
-      />
-    </>
-  );
-}
-
-function SeminarRegistrationCard({
-  row,
-  busy,
-  onSave,
-  onDelete,
-}: {
-  row: SeminarRegistration;
-  busy: boolean;
-  onSave: (
-    registration: SeminarRegistration,
-    payload: { name: string; email: string },
-  ) => Promise<void>;
-  onDelete: (id: number) => void;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(row.name);
-  const [email, setEmail] = useState(row.email);
-  const errors = useFormErrors();
-
-  useEffect(() => {
-    setName(row.name);
-    setEmail(row.email);
-    setEditing(false);
-    errors.clearAllErrors();
-  }, [errors.clearAllErrors, row]);
-
-  function cancelEditing() {
-    setName(row.name);
-    setEmail(row.email);
-    setEditing(false);
-    errors.clearAllErrors();
-  }
-
-  async function save() {
-    const payload = { name: name.trim(), email: email.trim() };
-    if (!errors.applyFrontendErrors(validateSeminarRegistration(payload))) return;
-
-    try {
-      await onSave(row, payload);
-      setEditing(false);
-    } catch (error: unknown) {
-      errors.applyApiError(error, "Δεν ήταν δυνατή η αποθήκευση του αιτήματος.");
-    }
-  }
-
-  return (
-    <div className="p-4 md:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[rgba(var(--primary),0.1)] px-3 py-1 text-xs font-semibold text-[rgba(var(--primary),0.72)]">
-              #{row.id}
-            </span>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">
-              Αίτημα: {new Date(row.createdAt).toLocaleString("el-GR")}
-            </span>
-          </div>
-
-          <h3 className="mt-3 text-lg font-semibold text-slate-900">{row.name}</h3>
-          <p className="mt-1 text-sm font-medium text-slate-700">
-            Σεμινάριο: {row.seminarTitle || `#${row.seminarId}`}
-          </p>
-          {row.seminarDateTime && (
-            <p className="mt-1 text-sm text-slate-500">
-              {new Date(row.seminarDateTime).toLocaleString("el-GR")}
-              {row.seminarType ? ` · ${row.seminarType}` : ""}
-            </p>
-          )}
-          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">Email</div>
-            <div className="mt-0.5 break-all text-slate-800">{row.email}</div>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => (editing ? cancelEditing() : setEditing(true))}
-            disabled={busy}
-            className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[rgb(var(--primary))]"
-          >
-            {editing ? "Κλείσιμο επεξεργασίας" : "Επεξεργασία"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(row.id)}
-            disabled={busy}
-            className="rounded-full border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-          >
-            {busy ? "Διαγραφή…" : "Διαγραφή"}
-          </button>
-        </div>
-      </div>
-
-      {editing && (
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Ονοματεπώνυμο <span className="text-rose-600">*</span>
-              </label>
-              <input
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  errors.clearFieldError("name");
-                }}
-                disabled={busy}
-                className={errorInputClass(
-                  Boolean(errors.fieldErrors.name),
-                  "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-[rgb(var(--primary))]",
-                )}
-              />
-              <FormFieldError errors={errors.fieldErrors.name} />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Email <span className="text-rose-600">*</span>
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  errors.clearFieldError("email");
-                }}
-                disabled={busy}
-                className={errorInputClass(
-                  Boolean(errors.fieldErrors.email),
-                  "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm outline-none focus:border-[rgb(var(--primary))]",
-                )}
-              />
-              <FormFieldError errors={errors.fieldErrors.email} />
-            </div>
-          </div>
-
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={cancelEditing}
-              disabled={busy}
-              className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700"
-            >
-              Άκυρο
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={busy}
-              className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-            >
-              {busy ? "Αποθήκευση…" : "Αποθήκευση"}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <GeneralErrorDialog
-        open={Boolean(errors.generalError)}
-        title={errors.generalError?.title}
-        message={errors.generalError?.message ?? ""}
-        onClose={errors.closeGeneralError}
-        onRetry={save}
-      />
-    </div>
-  );
-}
-
-/* =============== NEWSLETTER =============== */
 function escapeCsvValue(value: string | number | boolean | null | undefined) {
   const text = String(value ?? "");
 
@@ -536,7 +220,6 @@ function NewsletterManager() {
           setSubscribers(result);
         }
       } catch (error: unknown) {
-        console.error(error);
 
         if (active) {
           errors.applyApiError(
@@ -612,7 +295,6 @@ function NewsletterManager() {
         `${filtered.length} email αντιγράφηκαν. Επικολλήστε τα στο πεδίο BCC.`,
       );
     } catch (error: unknown) {
-      console.error(error);
 
       errors.applyApiError(
         error,
@@ -627,7 +309,6 @@ function NewsletterManager() {
 
       setToast("Το CSV κατέβηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       errors.applyApiError(error, "Δεν ήταν δυνατή η δημιουργία του CSV.");
     }
@@ -679,7 +360,7 @@ function NewsletterManager() {
               type="button"
               onClick={downloadCsv}
               disabled={!filtered.length}
-              className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-medium text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-medium text-button-text transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Λήψη CSV
             </button>
@@ -691,7 +372,7 @@ function NewsletterManager() {
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Αναζήτηση με όνομα, email ή ID..."
-            className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgba(var(--primary),0.12)]"
+            className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[rgb(var(--primary))] focus:ring-4 focus:ring-[rgb(var(--primary)/0.12)]"
           />
         </div>
 
@@ -800,7 +481,6 @@ function MessagesManager() {
           setMessages(result);
         }
       } catch (error: unknown) {
-        console.error(error);
 
         if (active) {
           errors.applyApiError(
@@ -864,7 +544,6 @@ function MessagesManager() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       errors.applyApiError(error, "Δεν ήταν δυνατή η διαγραφή του μηνύματος.");
     } finally {
@@ -945,6 +624,8 @@ function MessagesManager() {
 }
 
 function ContactInfoManager() {
+  const en = useRouter().locale === "en";
+  const [saved, setSaved] = useState(false);
   const [item, setItem] = useState<ContactInfoGetDto | null>(null);
   const [form, setForm] = useState({
     email: "",
@@ -957,13 +638,18 @@ function ContactInfoManager() {
   const [language, setLanguage] = useState<ContentLanguage>("el");
   const [localizedDirty, setLocalizedDirty] = useState(false);
   const saveGuard = useBilingualSaveGuard(setLanguage);
-  const errors = useFormErrors();
+  const errors = useFormErrors(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    let active = true;
     void (async () => {
       try {
         setLoading(true);
         const records = await ContactInfoApi.list();
+        if (!active) return;
+        setLoadFailed(false);
         const current = records[0] ?? null;
         setItem(current);
         setForm({
@@ -974,14 +660,24 @@ function ContactInfoManager() {
         });
         setLocalizedDirty(false);
       } catch (error: unknown) {
+        if (!active) return;
+        setLoadFailed(true);
         errors.applyApiError(error, "Unable to load contact details.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
-  }, [errors.applyApiError]);
+    return () => { active = false; };
+  }, [errors.applyApiError, reload]);
 
   async function performSave() {
+    if (saving || loadFailed) return;
+    setSaved(false);
+    const issues: ApiFieldErrors = {};
+    if (!isValidEmail(form.email)) issues.email = ["email"];
+    checkLength(issues, "email", form.email.trim(), 320);
+    if (form.telephone.trim() && !isValidPhone(form.telephone)) issues.telephone = ["phone"];
+    if (!errors.applyFrontendErrors(issues)) return;
     try {
       setSaving(true);
       const payload = {
@@ -992,13 +688,13 @@ function ContactInfoManager() {
       };
 
       if (item) {
-        await ContactInfoApi.update(item.id, payload);
-        const fresh = await ContactInfoApi.get(item.id);
+        const fresh = await ContactInfoApi.update(item.id, payload);
         setItem(fresh);
       } else {
         setItem(await ContactInfoApi.create(payload));
       }
       errors.clearAllErrors();
+      setSaved(true);
       setLocalizedDirty(false);
     } catch (error: unknown) {
       errors.applyApiError(error, "Unable to save contact details.");
@@ -1017,11 +713,11 @@ function ContactInfoManager() {
       {loading ? (
         <p className="mt-4 text-sm text-slate-500">Loading…</p>
       ) : (
-        <div className="mt-5 space-y-4">
-          <ContentLanguageSwitch value={language} onChange={setLanguage} />
+        <div data-bilingual-form tabIndex={-1} data-admin-editor={saveGuard.editorId} inert={saving || loadFailed} className="mt-5 space-y-4">
+          <ContentLanguageSwitch errors={errors.fieldErrors} value={language} onChange={setLanguage} />
           {([[
             "email",
-            "Email",
+            "Email *",
           ], ["telephone", "Telephone"], ["location", "Location (ΕΛ)"], [
             "locationEn",
             "Τοποθεσία",
@@ -1033,11 +729,14 @@ function ContactInfoManager() {
               <input
                 value={form[key]}
                 onChange={(event) => {
-                  setForm((current) => ({ ...current, [key]: event.target.value }));
+                  setSaved(false);
+                errors.clearFieldError(key);
+                setForm((current) => ({ ...current, [key]: event.target.value }));
                   if (key === "location" || key === "locationEn") setLocalizedDirty(true);
                 }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]"
               />
+              <FormFieldError errors={errors.fieldErrors[key]} />
             </label>
           ))}
           <FormFieldError errors={errors.fieldErrors.form} />
@@ -1045,10 +744,11 @@ function ContactInfoManager() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="rounded-full bg-[rgb(var(--primary))] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="rounded-full bg-[rgb(var(--primary))] px-5 py-2 text-sm font-semibold text-button-text disabled:opacity-60"
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? (en ? "Saving…" : "Αποθήκευση…") : en ? "Save" : "Αποθήκευση"}
           </button>
+          {saved && <span className="ml-3 text-sm" role="status">{en ? "Saved" : "Αποθηκεύτηκε"}</span>}
         </div>
       )}
       <GeneralErrorDialog
@@ -1056,7 +756,7 @@ function ContactInfoManager() {
         title={errors.generalError?.title}
         message={errors.generalError?.message ?? ""}
         onClose={errors.closeGeneralError}
-        onRetry={save}
+        onRetry={loadFailed ? () => { errors.closeGeneralError(); setReload(n => n + 1); } : errors.generalError?.retryable !== false && save}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>

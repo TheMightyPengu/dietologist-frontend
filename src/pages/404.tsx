@@ -10,7 +10,7 @@ export default function NotFoundPage() {
       <p className="text-lg text-gray-600 mb-8">{t.errors.notFound.description}</p>
       <Link
         href="/"
-        className="px-6 py-3 bg-brand text-white rounded-xl hover:opacity-90 transition"
+        className="px-6 py-3 bg-brand text-button-text rounded-xl hover:opacity-90 transition"
       >
         {t.errors.notFound.backHome}
       </Link>

@@ -65,7 +65,7 @@ export default function HomeHero({
               {heroTitle}
             </h1>
 
-            <div className="text-lg leading-relaxed text-slate-700 font-serif">
+            <div className="text-lg leading-relaxed text-ink/85 font-serif">
               {loading ? (
                 <p className="mb-0">{t.home.hero.loading}</p>
               ) : (
@@ -84,7 +84,7 @@ export default function HomeHero({
                 />
                 <div
                   className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-lg pointer-events-none"
-                  style={{ background: "rgba(255,230,150,0.2)" }}
+                  style={{ background: "rgb(var(--warm) / 0.2)" }}
                 />
               </div>
 
@@ -112,37 +112,37 @@ export default function HomeHero({
                 className={[
                   "group relative block overflow-hidden",
                   "rounded-tl-[72px] rounded-br-[72px] rounded-tr-[28px] rounded-bl-[28px]",
-                  "bg-[#fbfaf5]/90",
-                  "border border-[#6f8f5f]/25",
+                  "bg-surface-soft/90",
+                  "border border-primary/25",
                   "px-6 py-8 md:px-8 md:py-10",
                   "text-center",
-                  "shadow-[0_18px_45px_rgba(76,92,65,0.12)]",
+                  "shadow-[0_18px_45px_rgb(var(--primary-dark)/0.12)]",
                   "backdrop-blur-[10px]",
                   "transition-all duration-300",
                   "hover:-translate-y-1",
-                  "hover:border-[#6f8f5f]/40",
-                  "hover:bg-[#fffdf7]",
-                  "hover:shadow-[0_28px_70px_rgba(76,92,65,0.18)]",
+                  "hover:border-primary/40",
+                  "hover:bg-surface",
+                  "hover:shadow-[0_28px_70px_rgb(var(--primary-dark)/0.18)]",
                   "no-hover-underline",
                 ].join(" ")}
               >
                 {/* soft green wash */}
-                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(164,199,126,0.22),transparent_34%),radial-gradient(circle_at_90%_85%,rgba(111,143,95,0.14),transparent_38%)] opacity-80 transition-opacity duration-300 group-hover:opacity-100" />
+                <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgb(var(--accent)/0.22),transparent_34%),radial-gradient(circle_at_90%_85%,rgb(var(--primary)/0.14),transparent_38%)] opacity-80 transition-opacity duration-300 group-hover:opacity-100" />
 
                 {/* stronger leaf mark */}
-                <span className="pointer-events-none absolute left-6 top-6 h-12 w-16 rounded-tl-full rounded-br-full border border-[#6f8f5f]/30 bg-white/30 rotate-[-12deg]" />
+                <span className="pointer-events-none absolute left-6 top-6 h-12 w-16 rounded-tl-full rounded-br-full border border-primary/30 bg-white/30 rotate-[-12deg]" />
 
                 {/* small leaf vein */}
-                <span className="pointer-events-none absolute left-10 top-12 h-px w-10 origin-left rotate-[-28deg] bg-[#6f8f5f]/25" />
+                <span className="pointer-events-none absolute left-10 top-12 h-px w-10 origin-left rotate-[-28deg] bg-primary/25" />
 
                 {/* bottom accent glow */}
-                <span className="pointer-events-none absolute -bottom-10 left-1/2 h-20 w-44 -translate-x-1/2 rounded-full bg-[#a4c77e]/20 blur-2xl transition-all duration-300 group-hover:bg-[#a4c77e]/30" />
+                <span className="pointer-events-none absolute -bottom-10 left-1/2 h-20 w-44 -translate-x-1/2 rounded-full bg-accent/20 blur-2xl transition-all duration-300 group-hover:bg-accent/30" />
 
-                <h3 className="relative text-lg font-semibold text-[#243322]">
+                <h3 className="relative text-lg font-semibold text-ink">
                   {s.title}
                 </h3>
 
-                <p className="relative mt-3 text-sm leading-6 text-[#66745f]">
+                <p className="relative mt-3 text-sm leading-6 text-muted">
                   {t.home.hero.cardDescription}
                 </p>
               </Link>

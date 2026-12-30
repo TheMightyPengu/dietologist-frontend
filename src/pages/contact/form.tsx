@@ -18,12 +18,12 @@ type FieldErrors = Partial<{
 }>;
 
 const INPUT_BASE =
-  "mt-1 w-full rounded-xl bg-white px-3 h-12 text-[15px] text-slate-900 ring-1 ring-accent/30 outline-none " +
+  "mt-1 w-full rounded-xl bg-surface px-3 h-12 text-[15px] text-ink ring-1 ring-accent/30 outline-none " +
   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 " +
   "disabled:opacity-60 disabled:cursor-not-allowed";
 
-const LABEL_BASE = "block text-[15px] font-semibold text-slate-900";
-const HELP_TEXT = "mt-1 text-sm text-slate-600";
+const LABEL_BASE = "block text-[15px] font-semibold text-ink";
+const HELP_TEXT = "mt-1 text-sm text-muted";
 const ERROR_TEXT = "mt-1 text-sm text-rose-600";
 
 function EmailIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -31,13 +31,13 @@ function EmailIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <path
         d="M4 6.5h16v11H4v-11Z"
-        className="stroke-slate-700"
+        className="stroke-ink/85"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
       <path
         d="M4.8 7.2 12 12.6l7.2-5.4"
-        className="stroke-slate-700"
+        className="stroke-ink/85"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
@@ -50,7 +50,7 @@ function PhoneIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <path
         d="M8.2 3.8h2.3l1.1 4.3-2 1.4c1.1 2.2 2.9 4 5.1 5.1l1.4-2 4.3 1.1v2.3c0 1-0.8 1.8-1.8 1.8C11 17.8 6.2 13 4.4 5.6c-.2-1 .6-1.8 1.6-1.8Z"
-        className="stroke-slate-700"
+        className="stroke-ink/85"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
@@ -63,12 +63,12 @@ function ClockIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <path
         d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"
-        className="stroke-slate-700"
+        className="stroke-ink/85"
         strokeWidth="1.6"
       />
       <path
         d="M12 7v5l3 2"
-        className="stroke-slate-700"
+        className="stroke-ink/85"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -249,39 +249,39 @@ export default function ContactFormPage() {
       <section className="bg-bg">
         <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
           <header className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-semibold text-slate-900">
+            <h1 className="text-3xl md:text-4xl font-semibold text-ink">
               {pageHeader.title}
             </h1>
 
-            <p className="mt-2 max-w-2xl text-slate-700 leading-relaxed">
+            <p className="mt-2 max-w-2xl text-ink/85 leading-relaxed">
               {pageHeader.description}
             </p>
           </header>
 
           {successPayload && (
-            <div className="mb-6 rounded-2xl bg-white p-6 ring-1 ring-accent/25 shadow-[0_16px_34px_rgba(164,199,126,0.14)]">
-              <h2 className="text-xl font-semibold text-slate-900">
+            <div className="mb-6 rounded-2xl bg-surface p-6 ring-1 ring-accent/25 shadow-[0_16px_34px_rgb(var(--accent)/0.14)]">
+              <h2 className="text-xl font-semibold text-ink">
                 {copy.successTitle}
               </h2>
-              <p className="mt-1 text-base text-slate-700">
+              <p className="mt-1 text-base text-ink/85">
                 {copy.successDescription}
               </p>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 text-[15px] text-slate-800 md:grid-cols-2">
-                <div className="rounded-xl bg-white p-3 ring-1 ring-accent/20">
-                  <div className="text-sm text-slate-600">{common.fullName}</div>
+              <div className="mt-4 grid grid-cols-1 gap-3 text-[15px] text-ink md:grid-cols-2">
+                <div className="rounded-xl bg-surface p-3 ring-1 ring-accent/20">
+                  <div className="text-sm text-muted">{common.fullName}</div>
                   <div className="mt-0.5 font-medium">
                     {successPayload.fullName}
                   </div>
                 </div>
-                <div className="rounded-xl bg-white p-3 ring-1 ring-accent/20">
-                  <div className="text-sm text-slate-600">Email</div>
+                <div className="rounded-xl bg-surface p-3 ring-1 ring-accent/20">
+                  <div className="text-sm text-muted">Email</div>
                   <div className="mt-0.5 font-medium">
                     {successPayload.email}
                   </div>
                 </div>
-                <div className="rounded-xl bg-white p-3 ring-1 ring-accent/20 md:col-span-2">
-                  <div className="text-sm text-slate-600">{copy.subject}</div>
+                <div className="rounded-xl bg-surface p-3 ring-1 ring-accent/20 md:col-span-2">
+                  <div className="text-sm text-muted">{copy.subject}</div>
                   <div className="mt-0.5 font-medium">
                     {successPayload.subject}
                   </div>
@@ -292,7 +292,7 @@ export default function ContactFormPage() {
                 <LeafBurstButton
                   text={copy.newMessage}
                   href="/contact/form"
-                  buttonClassName="inline-flex h-12 items-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-white transition hover:shadow-[0_18px_38px_rgba(164,199,126,0.18)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35"
+                  buttonClassName="inline-flex h-12 items-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-button-text transition hover:shadow-[0_18px_38px_rgb(var(--accent)/0.18)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35"
                 />
               </div>
             </div>
@@ -302,17 +302,17 @@ export default function ContactFormPage() {
             <div className="lg:col-span-3">
               <form
                 onSubmit={onSubmit}
-                className="rounded-2xl bg-white p-4 shadow-[0_16px_34px_rgba(164,199,126,0.12)] ring-1 ring-accent/30 sm:p-6"
+                className="rounded-2xl bg-surface p-4 shadow-[0_16px_34px_rgb(var(--accent)/0.12)] ring-1 ring-accent/30 sm:p-6"
               >
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-900 md:text-xl">
+                  <h2 className="text-lg font-semibold text-ink md:text-xl">
                     {copy.title}
                   </h2>
-                  <p className="mt-1 text-[15px] text-slate-600">
-                    <span className="font-semibold text-slate-800">
+                  <p className="mt-1 text-[15px] text-muted">
+                    <span className="font-semibold text-ink">
                       {common.requiredFields}
                     </span>
-                    <span className="text-slate-600"> {common.requiredMarker} </span>
+                    <span className="text-muted"> {common.requiredMarker} </span>
                     <span className="font-semibold text-rose-600">*</span>
                   </p>
                 </div>
@@ -418,7 +418,7 @@ export default function ContactFormPage() {
                         show("message") ? "message-error" : undefined
                       }
                       className={[
-                        "mt-1 min-h-[120px] w-full resize-y rounded-xl bg-white px-3 py-2 text-[15px] text-slate-900 ring-1 ring-accent/30 outline-none",
+                        "mt-1 min-h-[120px] w-full resize-y rounded-xl bg-surface px-3 py-2 text-[15px] text-ink ring-1 ring-accent/30 outline-none",
                         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35",
                         "disabled:cursor-not-allowed disabled:opacity-60",
                       ].join(" ")}
@@ -437,13 +437,13 @@ export default function ContactFormPage() {
                     text={loading ? common.sending : copy.submit}
                     disabled={loading}
                     type="submit"
-                    buttonClassName="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-white transition hover:shadow-[0_18px_38px_rgba(164,199,126,0.18)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 disabled:opacity-60 sm:w-auto"
+                    buttonClassName="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-5 text-[15px] font-semibold text-button-text transition hover:shadow-[0_18px_38px_rgb(var(--accent)/0.18)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/35 disabled:opacity-60 sm:w-auto"
                   />
 
                   <div className="mt-3">
                     <Link
                       href="/contact/book"
-                      className="inline-flex items-center text-[15px] text-slate-600 underline decoration-slate-400/30 transition hover:text-primary hover:decoration-primary/40"
+                      className="inline-flex items-center text-[15px] text-muted underline decoration-muted/30 transition hover:text-primary hover:decoration-primary/40"
                     >
                       {copy.bookInstead}
                     </Link>
@@ -457,12 +457,12 @@ export default function ContactFormPage() {
             </div>
 
             <aside className="lg:col-span-2">
-              <div className="rounded-2xl bg-white p-5 shadow-[0_16px_34px_rgba(164,199,126,0.12)] ring-1 ring-accent/30 md:p-6">
-                <h2 className="text-lg font-semibold text-slate-900 md:text-xl">
+              <div className="rounded-2xl bg-surface p-5 shadow-[0_16px_34px_rgb(var(--accent)/0.12)] ring-1 ring-accent/30 md:p-6">
+                <h2 className="text-lg font-semibold text-ink md:text-xl">
                   {copy.contactDetails}
                 </h2>
 
-                <ul className="mt-4 space-y-3 text-[15px] text-slate-700">
+                <ul className="mt-4 space-y-3 text-[15px] text-ink/85">
                   <li className="flex items-start gap-3">
                     <EmailIcon className="mt-0.5 h-5 w-5 shrink-0" />
                     <span className="min-w-0 break-words">

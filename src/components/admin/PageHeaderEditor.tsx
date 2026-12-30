@@ -8,7 +8,7 @@ import ContentLanguageSwitch, { type ContentLanguage } from "@/components/admin/
 import { useBilingualSaveGuard } from "@/components/admin/useBilingualSaveGuard";
 import { useFormErrors } from "@/components/hooks/useFormErrors";
 import {
-  addValidationError,
+  checkPair,
   errorInputClass,
 } from "@/lib/form-validation";
 
@@ -22,44 +22,17 @@ const fieldClass =
   "mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 " +
   "text-slate-900 outline-none transition " +
   "focus:border-[rgb(var(--primary))] " +
-  "focus:ring-4 focus:ring-[rgba(var(--primary),0.18)]";
+  "focus:ring-4 focus:ring-[rgb(var(--primary)/0.18)]";
 
 function validatePageHeader(
   title: string,
   description: string,
+  titleEn: string,
+  descriptionEn: string,
 ): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
-
-  const cleanTitle = title.trim();
-  const cleanDescription = description.trim();
-
-  if (!cleanTitle) {
-    addValidationError(
-      errors,
-      "title",
-      "Ο τίτλος είναι υποχρεωτικός.",
-    );
-  } else if (cleanTitle.length > 1000) {
-    addValidationError(
-      errors,
-      "title",
-      "Ο τίτλος δεν μπορεί να ξεπερνά τους 1000 χαρακτήρες.",
-    );
-  }
-
-  if (!cleanDescription) {
-    addValidationError(
-      errors,
-      "description",
-      "Η περιγραφή είναι υποχρεωτική.",
-    );
-  } else if (cleanDescription.length > 10000) {
-    addValidationError(
-      errors,
-      "description",
-      "Η περιγραφή δεν μπορεί να ξεπερνά τους 10000 χαρακτήρες.",
-    );
-  }
+  checkPair(errors, "title", title, titleEn, 1000);
+  checkPair(errors, "description", description, descriptionEn, 10000);
 
   return errors;
 }
@@ -80,6 +53,8 @@ export default function PageHeaderEditor({
 
   const [open, setOpen] = useState(false);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -92,7 +67,7 @@ export default function PageHeaderEditor({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     let mounted = true;
@@ -100,6 +75,7 @@ export default function PageHeaderEditor({
     async function loadPageHeader() {
       try {
         setLoading(true);
+        setLoadFailed(false);
         setSaved(false);
         clearAllErrors();
 
@@ -133,6 +109,7 @@ export default function PageHeaderEditor({
          * will create it when the user saves.
          */
         if (status !== 404) {
+          setLoadFailed(true);
           applyApiError(
             error,
             "Δεν ήταν δυνατή η φόρτωση του κειμένου της σελίδας.",
@@ -151,6 +128,7 @@ export default function PageHeaderEditor({
       mounted = false;
     };
   }, [
+    reload,
     pageKey,
     fallbackTitle,
     fallbackDescription,
@@ -173,7 +151,8 @@ export default function PageHeaderEditor({
   }, [saved]);
 
   async function performSavePageHeader() {
-    const errors = validatePageHeader(title, description);
+    if (saving || loading || loadFailed) return;
+    const errors = validatePageHeader(title, description, titleEn, descriptionEn);
 
     if (!applyFrontendErrors(errors)) {
       setOpen(true);
@@ -238,7 +217,7 @@ export default function PageHeaderEditor({
 
   return (
     <>
-    <section className="mb-6 rounded-2xl bg-white/80 p-5 shadow-sm backdrop-blur-sm border border-[rgba(var(--border),0.8)] md:p-6">
+    <section className="mb-6 rounded-2xl bg-white/80 p-5 shadow-sm backdrop-blur-sm border border-[rgb(var(--border)/0.8)] md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold text-slate-900">
@@ -254,6 +233,7 @@ export default function PageHeaderEditor({
 
           <button
             type="button"
+            disabled={saving}
             onClick={() => setOpen((current) => !current)}
             className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm transition hover:border-[rgb(var(--primary))]"
           >
@@ -274,8 +254,8 @@ export default function PageHeaderEditor({
                 <div className="h-28 rounded-xl bg-slate-100" />
               </div>
             ) : (
-              <div className="mt-5 space-y-4">
-                <ContentLanguageSwitch value={language} onChange={setLanguage} />
+              <div data-admin-editor={saveGuard.editorId} inert={saving || loadFailed} className="mt-5 space-y-4">
+                <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
                 {language === "el" ? <>
                 <div data-bilingual-form tabIndex={-1}>
                   <label className="block text-sm font-medium text-slate-700">
@@ -302,6 +282,7 @@ export default function PageHeaderEditor({
                     )}
                     placeholder="Τίτλος δημόσιας σελίδας"
                   />
+                  <small className="block text-right text-slate-500">{(title ?? "").length} / 1000</small>
 
                   <FormFieldError errors={fieldErrors.title} />
                 </div>
@@ -332,6 +313,7 @@ export default function PageHeaderEditor({
                     )}
                     placeholder="Σύντομη περιγραφή της δημόσιας σελίδας"
                   />
+                  <small className="block text-right text-slate-500">{(description ?? "").length} / 10000</small>
 
                   <FormFieldError
                     errors={fieldErrors.description}
@@ -342,11 +324,9 @@ export default function PageHeaderEditor({
                   <div>
                     <label className="block text-sm font-medium text-slate-700">
                       Τίτλος σελίδας{" "}
-                      <span className="text-rose-600" aria-hidden="true">*</span>
                     </label>
                     <input
                       value={titleEn}
-                      maxLength={1000}
                       onChange={(event) => {
                         setTitleEn(event.target.value);
                         setSaved(false);
@@ -356,16 +336,15 @@ export default function PageHeaderEditor({
                       className={errorInputClass(Boolean(fieldErrors.titleEn), fieldClass)}
                       placeholder="Τίτλος δημόσιας σελίδας"
                     />
+                    <small className="block text-right text-slate-500">{(titleEn ?? "").length} / 1000</small>
                     <FormFieldError errors={fieldErrors.titleEn} />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700">
                       Περιγραφή σελίδας{" "}
-                      <span className="text-rose-600" aria-hidden="true">*</span>
                     </label>
                     <textarea
                       value={descriptionEn}
-                      maxLength={10000}
                       rows={4}
                       onChange={(event) => {
                         setDescriptionEn(event.target.value);
@@ -376,6 +355,7 @@ export default function PageHeaderEditor({
                       className={errorInputClass(Boolean(fieldErrors.descriptionEn), `${fieldClass} resize-y`)}
                       placeholder="Σύντομη περιγραφή της δημόσιας σελίδας"
                     />
+                    <small className="block text-right text-slate-500">{(descriptionEn ?? "").length} / 10000</small>
                     <FormFieldError errors={fieldErrors.descriptionEn} />
                   </div>
                 </div>}
@@ -386,11 +366,11 @@ export default function PageHeaderEditor({
                   <button
                     type="button"
                     onClick={savePageHeader}
-                    disabled={saving}
+                    disabled={saving || loadFailed}
                     className={[
-                      "rounded-full px-4 py-2 text-sm font-semibold text-white transition",
+                      "rounded-full px-4 py-2 text-sm font-semibold text-button-text transition",
                       saving
-                        ? "cursor-wait bg-[rgba(var(--primary),0.7)]"
+                        ? "cursor-wait bg-[rgb(var(--primary)/0.7)]"
                         : "bg-[rgb(var(--primary))] hover:bg-[rgb(var(--primary-dark))]",
                     ].join(" ")}
                   >
@@ -402,7 +382,7 @@ export default function PageHeaderEditor({
                   <button
                     type="button"
                     onClick={resetValues}
-                    disabled={saving}
+                    disabled={saving || loadFailed}
                     className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm transition hover:border-[rgb(var(--primary))] disabled:opacity-60"
                   >
                     Επαναφορά αρχικού κειμένου
@@ -425,7 +405,7 @@ export default function PageHeaderEditor({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={savePageHeader}
+        onRetry={loadFailed ? () => setReload(n => n + 1) : generalError?.retryable !== false && savePageHeader}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </>

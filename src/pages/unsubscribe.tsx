@@ -82,18 +82,18 @@ const [message, setMessage] = useState<string | null>(null);
 
       <section className="flex min-h-[calc(100vh-120px)] items-center justify-center px-4 py-16">
         <div className="w-full max-w-xl text-center">
-          <div className="rounded-[36px] border border-[rgba(var(--border),0.9)] bg-white/75 p-8 shadow-[var(--shadow)] backdrop-blur-xl md:p-10">
+          <div className="rounded-[36px] border border-[rgb(var(--border)/0.9)] bg-surface/75 p-8 shadow-[var(--shadow)] backdrop-blur-xl md:p-10">
             <div
               className={[
                 "mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full text-4xl shadow-sm",
                 state === "error" || state === "invalid"
                   ? "bg-rose-100 text-rose-700"
-                  : "bg-[rgba(var(--accent-soft),0.95)]",
+                  : "bg-[rgb(var(--accent-soft)/0.95)]",
               ].join(" ")}
             >
               {loading ? (
                 <span
-                  className="h-9 w-9 animate-spin rounded-full border-4 border-[rgba(var(--primary),0.2)] border-t-[rgb(var(--primary))]"
+                  className="h-9 w-9 animate-spin rounded-full border-4 border-[rgb(var(--primary)/0.2)] border-t-[rgb(var(--primary))]"
                   aria-label={t.unsubscribe.loading.ariaLabel}
                 />
               ) : success ? (
@@ -125,7 +125,7 @@ const [message, setMessage] = useState<string | null>(null);
               <div className="mt-8">
                 <Link
                   href="/"
-                  className="inline-flex rounded-full bg-[rgb(var(--primary))] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[rgb(var(--primary-dark))]"
+                  className="inline-flex rounded-full bg-[rgb(var(--primary))] px-5 py-2.5 text-sm font-semibold text-button-text transition hover:bg-[rgb(var(--primary-dark))]"
                 >
                   {t.unsubscribe.backHome}
                 </Link>

@@ -59,10 +59,10 @@ export default function BookPage() {
 
       <section className="mx-auto max-w-[1080px] py-8 text-center md:py-10">
         <header className="mb-6 px-4">
-          <h1 className="text-3xl font-semibold text-slate-900 md:text-4xl">
+          <h1 className="text-3xl font-semibold text-ink md:text-4xl">
             {pageHeader.title}
           </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-balance leading-relaxed text-slate-700">
+          <p className="mx-auto mt-2 max-w-2xl text-balance leading-relaxed text-ink/85">
             {pageHeader.description}
           </p>
         </header>
@@ -76,10 +76,10 @@ export default function BookPage() {
             style={{ filter: "brightness(0.955) sepia(0.1) saturate(1.04)" }}
           />
         ) : (
-          <p className="px-4 text-slate-700">{copy.unavailable}</p>
+          <p className="px-4 text-ink/85">{copy.unavailable}</p>
         )}
 
-        <footer className="mt-5 space-y-3 px-4 text-[15px] leading-relaxed text-slate-600">
+        <footer className="mt-5 space-y-3 px-4 text-[15px] leading-relaxed text-muted">
           {bookingUrl && (
             <p>
               {copy.calendarHelp}{" "}

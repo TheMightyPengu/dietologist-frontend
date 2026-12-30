@@ -140,7 +140,7 @@ export default function CeramicProductEditor({ product, categories, requestBusy,
     if (!text.title.trim()) validation.title = ["Συμπληρώστε τον τίτλο."];
     if (!text.description.trim()) validation.description = ["Συμπληρώστε την περιγραφή."];
     if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(normalizedPrice)) {
-      validation.price = ["Δώστε μη αρνητική τιμή με έως δύο δεκαδικά ψηφία."];
+      validation.price = ["Δώστε μη αρνητικό κόστος με έως δύο δεκαδικά ψηφία."];
     }
     if (!/^\d+$/.test(quantityText) || quantity > 2_147_483_647) {
       validation.stockQuantity = [language === "el"
@@ -257,7 +257,7 @@ export default function CeramicProductEditor({ product, categories, requestBusy,
           </div>
           <div>
             <label className="block text-sm font-medium">
-              Τιμή (EUR)
+              Κόστος (EUR)
               <input className={input} required inputMode="decimal" value={price} onChange={(event) => { setPrice(event.target.value); errors.clearFieldError("price"); }} />
             </label>
             <FormFieldError errors={errors.fieldErrors.price} />

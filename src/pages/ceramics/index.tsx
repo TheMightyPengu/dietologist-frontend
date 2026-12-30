@@ -12,6 +12,11 @@ const control = "rounded-full border border-accent/25 bg-white px-4 py-2 text-sm
 const pageSize = 24;
 const maxPage = Math.floor(2_147_483_647 / pageSize) + 1;
 
+// Ceramics paused. Serve the site's 404 page without mounting the catalogue.
+export async function getServerSideProps() {
+  return { notFound: true };
+}
+
 export default function CeramicsPage() {
   const router = useRouter();
   const { ceramics: copy } = useTranslations();

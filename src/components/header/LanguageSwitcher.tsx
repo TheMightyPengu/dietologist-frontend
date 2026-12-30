@@ -47,7 +47,7 @@ export default function LanguageSwitcher() {
         aria-label={t.common.language.change}
         className={[
           "flex h-8 items-center gap-1.5 rounded-full px-2.5",
-          "bg-white/70 text-slate-700 ring-1 ring-accent/20",
+          "bg-surface/70 text-ink/85 ring-1 ring-accent/20",
           "transition",
           "hover:bg-accent/10 hover:text-accent hover:ring-accent/30",
           "focus-visible:outline-none focus-visible:ring-4",
@@ -82,7 +82,7 @@ export default function LanguageSwitcher() {
           className={[
             "absolute right-0 top-full z-50 mt-2",
             "min-w-[150px] overflow-hidden rounded-xl",
-            "bg-white shadow-lg ring-1 ring-accent/20",
+            "bg-surface shadow-lg ring-1 ring-accent/20",
             "p-1.5",
           ].join(" ")}
         >
@@ -95,7 +95,7 @@ export default function LanguageSwitcher() {
               "text-left text-sm transition",
               currentLocale === "el"
                 ? "bg-accent/10 font-semibold text-primary-dark"
-                : "text-slate-700 hover:bg-accent/10 hover:text-accent",
+                : "text-ink/85 hover:bg-accent/10 hover:text-accent",
             ].join(" ")}
           >
             <span className="text-base">🇬🇷</span>
@@ -111,7 +111,7 @@ export default function LanguageSwitcher() {
               "text-left text-sm transition",
               currentLocale === "en"
                 ? "bg-accent/10 font-semibold text-primary-dark"
-                : "text-slate-700 hover:bg-accent/10 hover:text-accent",
+                : "text-ink/85 hover:bg-accent/10 hover:text-accent",
             ].join(" ")}
           >
             <span className="text-base">🇺🇸</span>

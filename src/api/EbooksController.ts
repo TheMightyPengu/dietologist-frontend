@@ -1,6 +1,14 @@
 import { api, toApiError } from "./_axios-client";
 
+export type EbookCardDto = {
+  title: string | null;
+  titleEn: string | null;
+  description: string | null;
+  descriptionEn: string | null;
+};
+
 export type EbooksGetDto = {
+  newsletterFailureReference?: string;
   id: number;
   title: string;
   titleEn?: string | null;
@@ -9,6 +17,7 @@ export type EbooksGetDto = {
   descriptionEn?: string | null;
   tableOfContents: string;
   tableOfContentsEn?: string | null;
+  cards?: EbookCardDto[] | null;
 
   coverImageAssetId?: number | null;
   coverImageUrl?: string | null;
@@ -34,6 +43,7 @@ export type EbooksPostDto = {
   descriptionEn?: string | null;
   tableOfContents: string;
   tableOfContentsEn?: string | null;
+  cards?: EbookCardDto[];
   price: number;
   publishedAt: string;
 
@@ -56,6 +66,12 @@ function buildFormData(payload: EbooksPostDto): FormData {
   fd.append("DescriptionEn", payload.descriptionEn ?? "");
   fd.append("TableOfContents", payload.tableOfContents);
   fd.append("TableOfContentsEn", payload.tableOfContentsEn ?? "");
+  payload.cards?.forEach((card, index) => {
+    fd.append(`Cards[${index}].Title`, card.title?.trim() ?? "");
+    fd.append(`Cards[${index}].TitleEn`, card.titleEn?.trim() ?? "");
+    fd.append(`Cards[${index}].Description`, card.description?.trim() ?? "");
+    fd.append(`Cards[${index}].DescriptionEn`, card.descriptionEn?.trim() ?? "");
+  });
   fd.append("Price", String(payload.price));
   fd.append("PublishedAt", payload.publishedAt);
 
@@ -84,6 +100,14 @@ function buildFormData(payload: EbooksPostDto): FormData {
 }
 
 export const EbooksApi = {
+  async downloadFree(id: number): Promise<Blob> {
+    const { data } = await api.get<Blob>(`${base}/${id}/download`, { responseType: "blob" });
+    if (!data.size || data.type.split(";")[0] !== "application/pdf") {
+      throw new Error("The ebook PDF is unavailable.");
+    }
+    return data;
+  },
+
   async list(): Promise<EbooksGetDto[]> {
     try {
       const { data } = await api.get(base);
@@ -121,11 +145,12 @@ export const EbooksApi = {
   async update(
     id: number,
     payload: EbooksPostDto
-  ): Promise<void> {
+  ): Promise<EbooksGetDto> {
     try {
       const formData = buildFormData(payload);
 
-      await api.put(`${base}/${id}`, formData);
+      const { data } = await api.put<EbooksGetDto>(`${base}/${id}`, formData);
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

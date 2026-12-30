@@ -2,6 +2,7 @@ import { api } from "./_axios-client";
 
 export type WebsiteThemeGetDto = {
   id: number;
+  revision: number;
   primary: string;
   primaryDark: string;
   accent: string;
@@ -19,16 +20,17 @@ export type WebsiteThemeGetDto = {
   backgroundGradientThree: string;
 };
 
-export type WebsiteThemeUpdateDto = Omit<WebsiteThemeGetDto, "id">;
+export type WebsitePalette = Omit<WebsiteThemeGetDto, "id" | "revision">;
+export type WebsiteThemeUpdateDto = WebsitePalette & { revision: number };
 
 export const WebsiteThemeApi = {
-  async get(): Promise<WebsiteThemeGetDto> {
-    const response = await api.get<WebsiteThemeGetDto>("/WebsiteTheme");
+  async get(signal?: AbortSignal): Promise<WebsiteThemeGetDto> {
+    const response = await api.get<WebsiteThemeGetDto>("/WebsiteTheme", { signal, timeout: 10000 });
     return response.data;
   },
 
   async update(data: WebsiteThemeUpdateDto): Promise<WebsiteThemeGetDto> {
-    const response = await api.put<WebsiteThemeGetDto>("/WebsiteTheme", data);
+    const response = await api.put<WebsiteThemeGetDto>("/WebsiteTheme", data, { timeout: 15000 });
     return response.data;
   },
 };

@@ -25,7 +25,9 @@ export function middleware(request: NextRequest) {
 
   // Basic early protection.
   if (!hasAuthCookie) {
-    const loginUrl = new URL("/dashboard/login", request.url);
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/dashboard/login";
+    loginUrl.search = "";
 
     loginUrl.searchParams.set(
       "next",

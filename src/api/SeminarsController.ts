@@ -41,20 +41,6 @@ export type SeminarPayload = {
   isBookingAvailable: boolean;
 };
 
-export type SeminarRegistrationPayload = {
-  name: string;
-  email: string;
-};
-
-export type SeminarRegistration = SeminarRegistrationPayload & {
-  id: number;
-  seminarId: number;
-  seminarTitle: string;
-  seminarDateTime: string;
-  seminarType: string;
-  createdAt: string;
-};
-
 const base = "/Seminars";
 
 function normalizeSeminar(data: unknown): Seminar {
@@ -176,11 +162,12 @@ export async function createSeminar(
 export async function updateSeminar(
   id: number,
   payload: SeminarPayload
-): Promise<void> {
+): Promise<Seminar> {
   try {
     const fd = buildFormData(payload);
 
-    await api.put(`${base}/${id}`, fd);
+    const { data } = await api.put<Seminar>(`${base}/${id}`, fd);
+    return normalizeSeminar(data);
   } catch (e) {
     throw toApiError(e);
   }
@@ -194,66 +181,12 @@ export async function deleteSeminar(id: number): Promise<void> {
   }
 }
 
-export async function createSeminarRegistration(
-  seminarId: number,
-  payload: SeminarRegistrationPayload,
-): Promise<SeminarRegistration> {
-  try {
-    const { data } = await api.post(`${base}/${seminarId}/registrations`, payload);
-    return data;
-  } catch (e) {
-    throw toApiError(e);
-  }
-}
-
-export async function getSeminarRegistrations(): Promise<SeminarRegistration[]> {
-  try {
-    const { data } = await api.get(`${base}/registrations`);
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    throw toApiError(e);
-  }
-}
-
-export async function getSeminarRegistration(id: number): Promise<SeminarRegistration> {
-  try {
-    const { data } = await api.get(`${base}/registrations/${id}`);
-    return data;
-  } catch (e) {
-    throw toApiError(e);
-  }
-}
-
-export async function updateSeminarRegistration(
-  id: number,
-  payload: SeminarRegistrationPayload,
-): Promise<void> {
-  try {
-    await api.put(`${base}/registrations/${id}`, payload);
-  } catch (e) {
-    throw toApiError(e);
-  }
-}
-
-export async function deleteSeminarRegistration(id: number): Promise<void> {
-  try {
-    await api.delete(`${base}/registrations/${id}`);
-  } catch (e) {
-    throw toApiError(e);
-  }
-}
-
 const SeminarsApi = {
   list: getSeminars,
   get: getSeminarById,
   create: createSeminar,
   update: updateSeminar,
   delete: deleteSeminar,
-  register: createSeminarRegistration,
-  listRegistrations: getSeminarRegistrations,
-  getRegistration: getSeminarRegistration,
-  updateRegistration: updateSeminarRegistration,
-  deleteRegistration: deleteSeminarRegistration,
 };
 
 export default SeminarsApi;

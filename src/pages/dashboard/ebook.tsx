@@ -1,7 +1,9 @@
+import { useRef } from "react";
+import { useRouter } from "next/router";
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   EbooksApi,
   type EbooksGetDto,
@@ -15,10 +17,11 @@ import BilingualSaveWarning from "@/components/admin/BilingualSaveWarning";
 import ContentLanguageSwitch, { type ContentLanguage } from "@/components/admin/ContentLanguageSwitch";
 import { useBilingualSaveGuard } from "@/components/admin/useBilingualSaveGuard";
 import { useFormErrors } from "@/components/hooks/useFormErrors";
+import { getEbookCards } from "@/lib/ebook-cards";
 import {
   addValidationError,
   errorInputClass,
-  isRichTextBlank,
+  checkLength, checkPair, RICH_TEXT_LIMIT, validAmount,
   validateImageFile,
   validatePdfFile,
 } from "@/lib/form-validation";
@@ -51,6 +54,7 @@ type EbookFormDraft = {
   descriptionEn: string;
   tableOfContents: string;
   tableOfContentsEn: string;
+  cards: ReturnType<typeof getEbookCards>;
   price: number;
   publishedAt: string;
 
@@ -95,6 +99,7 @@ function getEmptyDraft(): EbookFormDraft {
     descriptionEn: "",
     tableOfContents: "",
     tableOfContentsEn: "",
+    cards: getEbookCards(),
     price: 0,
     publishedAt: new Date().toISOString(),
 
@@ -120,6 +125,7 @@ function ebookToDraft(ebook: EbooksGetDto): EbookFormDraft {
     descriptionEn: ebook.descriptionEn ?? "",
     tableOfContents: ebook.tableOfContents ?? "",
     tableOfContentsEn: ebook.tableOfContentsEn ?? "",
+    cards: getEbookCards(ebook),
     price: Number(ebook.price) || 0,
     publishedAt: ebook.publishedAt || new Date().toISOString(),
 
@@ -143,6 +149,7 @@ function draftToPayload(draft: EbookFormDraft): EbooksPostDto {
     descriptionEn: draft.descriptionEn.trim(),
     tableOfContents: draft.tableOfContents.trim(),
     tableOfContentsEn: draft.tableOfContentsEn.trim(),
+    cards: draft.cards,
     price: Number(draft.price),
     publishedAt: draft.publishedAt,
 
@@ -159,37 +166,17 @@ function draftToPayload(draft: EbookFormDraft): EbooksPostDto {
 function validateEbook(draft: EbookFormDraft): ApiFieldErrors {
   const errors: ApiFieldErrors = {};
 
-  const title = draft.title.trim();
-  const author = draft.author.trim();
+  checkPair(errors, "title", draft.title, draft.titleEn, 500);
+  checkLength(errors, "author", draft.author, 500);
+  checkPair(errors, "tableOfContents", draft.tableOfContents, draft.tableOfContentsEn, RICH_TEXT_LIMIT);
+  checkPair(errors, "description", draft.description, draft.descriptionEn, RICH_TEXT_LIMIT, false);
+  draft.cards.forEach((card, index) => {
+    checkPair(errors, "cards[" + index + "].title", card.title, card.titleEn, 500, false);
+    checkPair(errors, "cards[" + index + "].description", card.description, card.descriptionEn, 10000, false);
+  });
 
-  if (!title) {
-    addValidationError(errors, "title", "Ο τίτλος είναι υποχρεωτικός.");
-  } else if (title.length > 300) {
-    addValidationError(
-      errors,
-      "title",
-      "Ο τίτλος δεν μπορεί να ξεπερνά τους 300 χαρακτήρες.",
-    );
-  }
-
-  if (author.length > 200) {
-    addValidationError(
-      errors,
-      "author",
-      "Ο συγγραφέας δεν μπορεί να ξεπερνά τους 200 χαρακτήρες.",
-    );
-  }
-
-  if (isRichTextBlank(draft.tableOfContents)) {
-    addValidationError(
-      errors,
-      "tableOfContents",
-      "Ο πίνακας περιεχομένων είναι υποχρεωτικός.",
-    );
-  }
-
-  if (!Number.isFinite(Number(draft.price)) || Number(draft.price) < 0) {
-    addValidationError(errors, "price", "Η τιμή δεν μπορεί να είναι αρνητική.");
+  if (!validAmount(Number(draft.price))) {
+    addValidationError(errors, "price", "Το κόστος δεν μπορεί να είναι αρνητικό.");
   }
 
   if (
@@ -211,6 +198,7 @@ function validateEbook(draft: EbookFormDraft): ApiFieldErrors {
 }
 
 export default function ManagementEbookPage() {
+  const en = useRouter().locale === "en";
   const [ebooks, setEbooks] = useState<EbooksGetDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<number | "new" | null>(null);
@@ -219,23 +207,27 @@ export default function ManagementEbookPage() {
   const [toast, setToast] = useState<string | null>(null);
   const {
     generalError: pageGeneralError,
+    showGeneralError: showPageMessage,
     applyApiError: applyPageApiError,
     closeGeneralError: closePageGeneralError,
   } = useFormErrors();
 
+  const loadVersion = useRef(0);
   const loadEbooks = useCallback(async () => {
+    const version = ++loadVersion.current;
     try {
       setLoading(true);
 
       const data = await EbooksApi.list();
+      if (version !== loadVersion.current) return;
 
       setEbooks(data);
     } catch (error: unknown) {
-      console.error(error);
+      if (version !== loadVersion.current) return;
 
       applyPageApiError(error, "Δεν ήταν δυνατή η φόρτωση των ebooks.");
     } finally {
-      setLoading(false);
+      if (version === loadVersion.current) setLoading(false);
     }
   }, [applyPageApiError]);
 
@@ -251,37 +243,40 @@ export default function ManagementEbookPage() {
   }, [toast]);
 
   async function handleSubmit(draft: EbookFormDraft) {
+    if (savingId !== null || deletingId !== null) return;
     try {
       setSavingId(draft.id ?? "new");
 
       const payload = draftToPayload(draft);
 
       if (draft.id) {
-        await EbooksApi.update(draft.id, payload);
+        const updated = await EbooksApi.update(draft.id, payload);
+        setEbooks(current => current.map(item => item.id === updated.id ? updated : item));
 
         setToast("Αποθηκεύτηκε.");
       } else {
-        await EbooksApi.create(payload);
+        const created = await EbooksApi.create(payload);
+        setEbooks(current => [created, ...current]);
+        if (created.newsletterFailureReference) {
+          showPageMessage(
+            (en ? "Newsletter delivery was interrupted. Some recipients may have received it. Do not create the ebook again. Reference "
+              : "Η αποστολή διακόπηκε. Ορισμένοι παραλήπτες ενδέχεται να έλαβαν το μήνυμα. Μην δημιουργήσετε ξανά το ebook. Κωδικός αναφοράς ") +
+              created.newsletterFailureReference,
+            en ? "Ebook saved" : "Το ebook αποθηκεύτηκε",
+          );
+        }
 
         setShowCreateForm(false);
         setToast("Δημιουργήθηκε.");
       }
 
-      await loadEbooks();
-    } catch (error: unknown) {
-      console.error(error);
-
-      /*
-       * SingleEbookForm catches this and displays
-       * field errors or its general popup.
-       */
-      throw error;
     } finally {
       setSavingId(null);
     }
   }
 
   async function handleDelete(id: number) {
+    if (savingId !== null || deletingId !== null) return;
     if (!confirm("Διαγραφή ebook;")) {
       return;
     }
@@ -295,7 +290,6 @@ export default function ManagementEbookPage() {
 
       setToast("Διαγράφηκε.");
     } catch (error: unknown) {
-      console.error(error);
 
       applyPageApiError(error, "Δεν ήταν δυνατή η διαγραφή του ebook.");
     } finally {
@@ -328,8 +322,9 @@ export default function ManagementEbookPage() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                disabled={savingId !== null || loading}
                 onClick={() => setShowCreateForm((current) => !current)}
-                className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-white hover:bg-[rgb(var(--primary-dark))]"
+                className="rounded-full bg-[rgb(var(--primary))] px-4 py-2 text-sm font-semibold text-button-text hover:bg-[rgb(var(--primary-dark))]"
               >
                 {showCreateForm ? "Ακύρωση δημιουργίας" : "Νέο ebook"}
               </button>
@@ -356,8 +351,7 @@ export default function ManagementEbookPage() {
               {showCreateForm && (
                 <SingleEbookForm
                   key="new"
-                  initialDraft={getEmptyDraft()}
-                  saving={savingId === "new"}
+                  saving={savingId !== null}
                   deleting={false}
                   isExisting={false}
                   onSubmit={handleSubmit}
@@ -374,9 +368,9 @@ export default function ManagementEbookPage() {
                 ebooks.map((ebook) => (
                   <SingleEbookForm
                     key={ebook.id}
-                    initialDraft={ebookToDraft(ebook)}
-                    saving={savingId === ebook.id}
-                    deleting={deletingId === ebook.id}
+                    ebook={ebook}
+                    saving={savingId !== null}
+                    deleting={deletingId !== null}
                     isExisting
                     onSubmit={handleSubmit}
                     onDelete={() => handleDelete(ebook.id)}
@@ -406,7 +400,7 @@ export default function ManagementEbookPage() {
 }
 
 function SingleEbookForm({
-  initialDraft,
+  ebook,
   saving,
   deleting,
   isExisting,
@@ -414,7 +408,7 @@ function SingleEbookForm({
   onDelete,
   onReset,
 }: {
-  initialDraft: EbookFormDraft;
+  ebook?: EbooksGetDto;
   saving: boolean;
   deleting: boolean;
   isExisting: boolean;
@@ -422,6 +416,10 @@ function SingleEbookForm({
   onDelete: () => void;
   onReset: () => void;
 }) {
+  const initialDraft = useMemo(
+    () => ebook ? ebookToDraft(ebook) : getEmptyDraft(),
+    [ebook],
+  );
   const [draft, setDraft] = useState<EbookFormDraft>(initialDraft);
 
   const [open, setOpen] = useState(!isExisting);
@@ -437,30 +435,28 @@ function SingleEbookForm({
     applyFrontendErrors,
     applyApiError,
     closeGeneralError,
-  } = useFormErrors();
+  } = useFormErrors(true);
 
   useEffect(() => {
     setDraft(initialDraft);
     setLocalizedDirty(false);
     clearAllErrors();
-  }, [
-    initialDraft.id,
-    initialDraft.title,
-    initialDraft.titleEn,
-    initialDraft.author,
-    initialDraft.description,
-    initialDraft.descriptionEn,
-    initialDraft.tableOfContents,
-    initialDraft.tableOfContentsEn,
-    initialDraft.price,
-    initialDraft.publishedAt,
-    initialDraft.coverImageAssetId,
-    initialDraft.coverImageUrl,
-    initialDraft.pdfAssetId,
-    initialDraft.fileUrl,
-    initialDraft.fileName,
-    clearAllErrors,
-  ]);
+  }, [initialDraft, clearAllErrors]);
+
+  const cardTitle = language === "el" ? "title" : "titleEn";
+  const cardDescription = language === "el" ? "description" : "descriptionEn";
+
+  function updateCard(index: number, field: typeof cardTitle | typeof cardDescription, value: string) {
+    setDraft(current => ({
+      ...current,
+      cards: current.cards.map((card, i) =>
+        i === index ? { ...card, [field]: value } : card,
+      ),
+    }));
+    setLocalizedDirty(true);
+    clearFieldError("cards");
+    clearFieldError("cards[" + index + "]." + field);
+  }
 
   function resetChanges() {
     clearAllErrors();
@@ -494,8 +490,8 @@ function SingleEbookForm({
 
   function submitForm() {
     saveGuard.requestSave(
-      [draft.title, draft.description, draft.tableOfContents],
-      [draft.titleEn, draft.descriptionEn, draft.tableOfContentsEn],
+      [draft.title, draft.description, draft.tableOfContents, ...draft.cards.flatMap(card => [card.title, card.description])],
+      [draft.titleEn, draft.descriptionEn, draft.tableOfContentsEn, ...draft.cards.flatMap(card => [card.titleEn, card.descriptionEn])],
       performSubmit,
       !isExisting || localizedDirty,
     );
@@ -523,6 +519,7 @@ function SingleEbookForm({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={saving || deleting}
             onClick={() => setOpen((current) => !current)}
             className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm hover:border-[rgb(var(--primary))]"
           >
@@ -544,8 +541,8 @@ function SingleEbookForm({
 
       {open && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2" data-bilingual-form tabIndex={-1}>
-            <ContentLanguageSwitch value={language} onChange={setLanguage} />
+          <div className="space-y-4 lg:col-span-2" data-admin-editor={saveGuard.editorId} inert={saving || deleting} data-bilingual-form tabIndex={-1}>
+            <ContentLanguageSwitch errors={fieldErrors} value={language} onChange={setLanguage} />
             <BasicEbookFields
               draft={draft}
               setDraft={setDraft}
@@ -562,12 +559,12 @@ function SingleEbookForm({
 
               <div
                 className={
-                  fieldErrors.description
+                  fieldErrors[language === "el" ? "description" : "descriptionEn"]
                     ? "rounded-xl ring-2 ring-rose-400"
                     : ""
                 }
               >
-                <RichTextEditor
+                <RichTextEditor key={language}
                   value={language === "el" ? draft.description : draft.descriptionEn}
                   onChange={(html) => {
                     setDraft((current) => ({
@@ -576,32 +573,32 @@ function SingleEbookForm({
                     }));
                     setLocalizedDirty(true);
 
-                    clearFieldError("description");
+                    clearFieldError(language === "el" ? "description" : "descriptionEn");
                   }}
                   placeholder="Περιγραφή του ebook..."
                   minHeight={180}
                 />
               </div>
 
-              <FormFieldError errors={fieldErrors.description} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "description" : "descriptionEn"]} />
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
                 Πίνακας περιεχομένων{" "}
-                <span className="text-rose-600" aria-hidden="true">
+                {language === "el" && <span className="text-rose-600" aria-hidden="true">
                   *
-                </span>
+                </span>}
               </label>
 
               <div
                 className={
-                  fieldErrors.tableOfContents
+                  fieldErrors[language === "el" ? "tableOfContents" : "tableOfContentsEn"]
                     ? "rounded-xl ring-2 ring-rose-400"
                     : ""
                 }
               >
-                <RichTextEditor
+                <RichTextEditor key={language}
                   value={language === "el" ? draft.tableOfContents : draft.tableOfContentsEn}
                   onChange={(html) => {
                     setDraft((current) => ({
@@ -610,15 +607,54 @@ function SingleEbookForm({
                     }));
                     setLocalizedDirty(true);
 
-                    clearFieldError("tableOfContents");
+                    clearFieldError(language === "el" ? "tableOfContents" : "tableOfContentsEn");
                   }}
                   placeholder="Προσθέστε τις ενότητες και τα κεφάλαια του ebook..."
                   minHeight={180}
                 />
               </div>
 
-              <FormFieldError errors={fieldErrors.tableOfContents} />
+              <FormFieldError errors={fieldErrors[language === "el" ? "tableOfContents" : "tableOfContentsEn"]} />
             </div>
+
+            <section className="space-y-3">
+              <h3 className="font-semibold text-slate-800">Κάρτες πληροφοριών</h3>
+              <p className="text-sm text-slate-600">
+                Η σειρά των καρτών αντιστοιχεί στη δημόσια σελίδα. Αφήστε ένα πεδίο
+                κενό για να επανέλθει το αρχικό κείμενο στην επιλεγμένη γλώσσα.
+              </p>
+              {draft.cards.map((card, index) => (
+                <fieldset key={index} className="space-y-3 rounded-xl border border-slate-200 p-4">
+                  <legend className="px-1 text-sm font-semibold text-slate-700">
+                    Κάρτα {index + 1}
+                  </legend>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Τίτλος
+                    <input
+                      value={card[cardTitle]}
+                      lang={language}
+                      onChange={event => updateCard(index, cardTitle, event.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal outline-none focus:border-[rgb(var(--primary))]"
+                    />
+                    <small className="block text-right text-slate-500">{(card[cardTitle] ?? "").length} / 500</small>
+                        <FormFieldError errors={fieldErrors["cards[" + index + "]." + cardTitle]} />
+                  </label>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Περιγραφή
+                    <textarea
+                      value={card[cardDescription]}
+                      lang={language}
+                      rows={3}
+                      onChange={event => updateCard(index, cardDescription, event.target.value)}
+                      className="mt-1 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal outline-none focus:border-[rgb(var(--primary))]"
+                    />
+                    <small className="block text-right text-slate-500">{(card[cardDescription] ?? "").length} / 10000</small>
+                        <FormFieldError errors={fieldErrors["cards[" + index + "]." + cardDescription]} />
+                  </label>
+                </fieldset>
+              ))}
+              <FormFieldError errors={fieldErrors.cards} />
+            </section>
 
             {false && <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-semibold text-slate-700">English</p>
@@ -664,8 +700,8 @@ function SingleEbookForm({
                 className={cx(
                   "rounded-full px-4 py-2 text-sm font-semibold transition",
                   saving
-                    ? "cursor-wait bg-[rgba(var(--primary),0.7)] text-white"
-                    : "bg-[rgb(var(--primary))] text-white hover:shadow",
+                    ? "cursor-wait bg-[rgb(var(--primary)/0.7)] text-button-text"
+                    : "bg-[rgb(var(--primary))] text-button-text hover:shadow",
                 )}
               >
                 {saving
@@ -697,7 +733,7 @@ function SingleEbookForm({
         title={generalError?.title}
         message={generalError?.message ?? ""}
         onClose={closeGeneralError}
-        onRetry={submitForm}
+        onRetry={generalError?.retryable !== false && submitForm}
       />
       <BilingualSaveWarning {...saveGuard.warningProps} />
     </Card>
@@ -731,9 +767,9 @@ function BasicEbookFields({
         <div>
           <label className="block text-sm font-medium text-slate-700">
             Τίτλος{" "}
-            <span className="text-rose-600" aria-hidden="true">
+            {language === "el" && <span className="text-rose-600" aria-hidden="true">
               *
-            </span>
+            </span>}
           </label>
 
           <input
@@ -745,15 +781,16 @@ function BasicEbookFields({
               }));
               onLocalizedChange();
 
-              clearFieldError("title");
+              clearFieldError(language === "el" ? "title" : "titleEn");
             }}
             className={errorInputClass(
-              Boolean(fieldErrors.title),
+              Boolean(fieldErrors[language === "el" ? "title" : "titleEn"]),
               "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
             )}
           />
+          <small className="block text-right text-slate-500">{((language === "el" ? draft.title : draft.titleEn) ?? "").length} / 500</small>
 
-          <FormFieldError errors={fieldErrors.title} />
+          <FormFieldError errors={fieldErrors[language === "el" ? "title" : "titleEn"]} />
         </div>
 
         <div>
@@ -776,6 +813,7 @@ function BasicEbookFields({
               "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-[rgb(var(--primary))]",
             )}
           />
+          <small className="block text-right text-slate-500">{(draft.author ?? "").length} / 500</small>
 
           <FormFieldError errors={fieldErrors.author} />
         </div>
@@ -784,7 +822,7 @@ function BasicEbookFields({
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <div>
           <label className="block text-sm font-medium text-slate-700">
-            Τιμή (€){" "}
+            Κόστος (€){" "}
             <span className="text-rose-600" aria-hidden="true">
               *
             </span>
@@ -866,7 +904,7 @@ function BasicEbookFields({
               event.target.value = "";
             }}
             className={cx(
-              "mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:opacity-90",
+              "mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-button-text hover:file:opacity-90",
               pdfHasError ? "border-rose-500" : "border-slate-300",
             )}
           />
@@ -934,7 +972,7 @@ function BasicEbookFields({
             event.target.value = "";
           }}
           className={cx(
-            "mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:opacity-90",
+            "mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[rgb(var(--primary))] file:px-4 file:py-2 file:text-sm file:font-medium file:text-button-text hover:file:opacity-90",
             coverHasError ? "border-rose-500" : "border-slate-300",
           )}
         />

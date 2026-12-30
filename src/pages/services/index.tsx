@@ -22,10 +22,10 @@ type PillProps = { children: React.ReactNode };
 const Pill = ({ children }: PillProps) => (
   <span
     className={[
-      "inline-flex items-center rounded-full bg-white",
+      "inline-flex items-center rounded-full bg-surface",
       "ring-1 ring-accent/40",
-      "shadow-[0_1px_0_rgba(164,199,126,0.25)]",
-      "px-3 py-1 text-sm leading-none text-slate-800",
+      "shadow-[0_1px_0_rgb(var(--accent)/0.25)]",
+      "px-3 py-1 text-sm leading-none text-ink",
     ].join(" ")}
   >
     {children}
@@ -86,10 +86,10 @@ function TitleRow({
 
   const titleClass =
     size === "section"
-      ? "text-xl sm:text-2xl font-semibold text-slate-900"
+      ? "text-xl sm:text-2xl font-semibold text-ink"
       : size === "cta"
-        ? "text-xl sm:text-2xl font-semibold text-slate-900"
-        : "text-lg sm:text-xl font-semibold tracking-tight text-slate-900";
+        ? "text-xl sm:text-2xl font-semibold text-ink"
+        : "text-lg sm:text-xl font-semibold tracking-tight text-ink";
 
   return (
     <div className="flex items-center gap-3">
@@ -111,7 +111,7 @@ const SectionCard: React.FC<
         {title}
       </TitleRow>
 
-      <div className="mt-6 space-y-6 text-[15px] leading-relaxed text-slate-700">
+      <div className="mt-6 space-y-6 text-[15px] leading-relaxed text-ink/85">
         {children}
       </div>
     </div>
@@ -223,13 +223,13 @@ export default function ServicesPage() {
       <div className="relative">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 pb-6">
           <header className="mb-6">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            <h1 className="text-2xl sm:text-3xl font-bold text-ink">
               {pageHeader.title}
             </h1>
 
             <div className="mt-2 h-px w-24 bg-accent/35" />
 
-            <p className="mt-3 text-[15px] leading-relaxed text-slate-700">
+            <p className="mt-3 text-[15px] leading-relaxed text-ink/85">
               {pageHeader.description}
             </p>
           </header>
@@ -251,10 +251,6 @@ export default function ServicesPage() {
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-20 space-y-12">
         <div className="space-y-12 scroll-mt-28">
-          <TitleRow as="h2" size="section">
-            {t.services.availableServices}
-          </TitleRow>
-
           {loading ? (
             <SectionCard title={t.services.loading.title}>
               <p>{t.services.loading.text}</p>
@@ -282,15 +278,15 @@ export default function ServicesPage() {
                           "overflow-hidden rounded-3xl",
                           "bg-bg/40",
                           "ring-1 ring-accent/20",
-                          "shadow-[0_12px_30px_rgba(164,199,126,0.10)]",
+                          "shadow-[0_12px_30px_rgb(var(--accent)/0.10)]",
                           "transition-shadow duration-300",
-                          "hover:shadow-[0_18px_42px_rgba(164,199,126,0.16)]",
+                          "hover:shadow-[0_18px_42px_rgb(var(--accent)/0.16)]",
                         ].join(" ")}
                       >
                         {/* IMAGE HEADER */}
                         {service.imageUrl ? (
                           <div className="p-3 pb-0 sm:p-4 sm:pb-0">
-                            <div className="overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-accent/20">
+                            <div className="overflow-hidden rounded-2xl bg-surface-soft ring-1 ring-accent/20">
                               <div className="aspect-[16/9] sm:aspect-[16/6]">
                                 <img
                                   src={
@@ -313,7 +309,7 @@ export default function ServicesPage() {
 
                         {/* CONTENT */}
                         <div className="p-5 sm:p-6 lg:p-7">
-                          <h3 className="text-lg sm:text-xl font-semibold leading-snug text-slate-900">
+                          <h3 className="text-lg sm:text-xl font-semibold leading-snug text-ink">
                             {service.title ||
                               t.services.serviceFallback.replace("{id}", String(service.id))}
                           </h3>
@@ -321,10 +317,10 @@ export default function ServicesPage() {
                           {service.description ? (
                             <RichHtmlRenderer
                               html={service.description}
-                              className="service-rich-content mt-4 text-[15px] leading-relaxed text-slate-700"
+                              className="service-rich-content mt-4 text-[15px] leading-relaxed text-ink/85"
                             />
                           ) : (
-                            <p className="mt-4 text-[15px] leading-relaxed text-slate-700">
+                            <p className="mt-4 text-[15px] leading-relaxed text-ink/85">
                               {t.services.noDescription}
                             </p>
                           )}
@@ -358,18 +354,18 @@ export default function ServicesPage() {
 
         <SectionReveal
           className={[
-            "rounded-3xl bg-white",
+            "rounded-3xl bg-surface",
             "ring-1 ring-accent/25",
-            "shadow-[0_14px_34px_rgba(164,199,126,0.12)]",
+            "shadow-[0_14px_34px_rgb(var(--accent)/0.12)]",
             "p-6 sm:p-8",
           ].join(" ")}
         >
-          <p className="text-[15px] leading-relaxed text-slate-700">
+          <p className="text-[15px] leading-relaxed text-ink/85">
             {t.services.contact.intro}
           </p>
 
           <div className="mt-5 grid gap-3 lg:grid-cols-3 lg:items-center">
-            <div className="rounded-2xl bg-white ring-1 ring-accent/20 p-4 shadow-[0_10px_22px_rgba(164,199,126,0.08)]">
+            <div className="rounded-2xl bg-surface ring-1 ring-accent/20 p-4 shadow-[0_10px_22px_rgb(var(--accent)/0.08)]">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span className="mt-0.5 text-accent" aria-hidden="true">
@@ -377,19 +373,19 @@ export default function ServicesPage() {
                   </span>
 
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       {t.services.contact.phone}
                     </p>
 
                     {phone ? (
                       <a
                         href={`tel:${phoneRaw}`}
-                        className="mt-1 inline-flex text-sm text-slate-700 hover:text-accent transition"
+                        className="mt-1 inline-flex text-sm text-ink/85 hover:text-accent transition"
                       >
                         {phone}
                       </a>
                     ) : (
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p className="mt-1 text-sm text-muted">
                         {t.services.contact.phoneUnavailable}
                       </p>
                     )}
@@ -409,7 +405,7 @@ export default function ServicesPage() {
                     }}
                     className={classNames(
                       "shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm transition",
-                      "bg-white ring-1 ring-primary/30",
+                      "bg-surface ring-1 ring-primary/30",
                       "hover:ring-primary/55 hover:bg-primary/5",
                       "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                     )}
@@ -422,7 +418,7 @@ export default function ServicesPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white ring-1 ring-accent/20 p-4 shadow-[0_10px_22px_rgba(164,199,126,0.08)]">
+            <div className="rounded-2xl bg-surface ring-1 ring-accent/20 p-4 shadow-[0_10px_22px_rgb(var(--accent)/0.08)]">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
                   <span className="mt-0.5 text-accent" aria-hidden="true">
@@ -430,19 +426,19 @@ export default function ServicesPage() {
                   </span>
 
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       Email
                     </p>
 
                     {email ? (
                       <a
                         href={`mailto:${email}`}
-                        className="mt-1 inline-flex text-sm text-slate-700 hover:text-accent transition break-all"
+                        className="mt-1 inline-flex text-sm text-ink/85 hover:text-accent transition break-all"
                       >
                         {email}
                       </a>
                     ) : (
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p className="mt-1 text-sm text-muted">
                         {t.services.contact.emailUnavailable}
                       </p>
                     )}
@@ -462,7 +458,7 @@ export default function ServicesPage() {
                     }}
                     className={classNames(
                       "shrink-0 inline-flex items-center justify-center rounded-xl px-3 py-2 text-sm transition",
-                      "bg-white ring-1 ring-primary/30",
+                      "bg-surface ring-1 ring-primary/30",
                       "hover:ring-primary/55 hover:bg-primary/5",
                       "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
                     )}

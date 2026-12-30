@@ -74,13 +74,14 @@ export const NavbarApi = {
     }
   },
 
-  async update(id: number, payload: NavbarPostDto): Promise<void> {
+  async update(id: number, payload: NavbarPostDto): Promise<NavbarGetDto> {
     try {
-      await api.put(`${base}/${id}`, buildFormData(payload), {
+      const { data } = await api.put<NavbarGetDto>(`${base}/${id}`, buildFormData(payload), {
         headers: {
           "Content-Type": "multipart/form-data",
         },
       });
+      return data;
     } catch (e) {
       throw toApiError(e);
     }

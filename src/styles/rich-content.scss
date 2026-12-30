@@ -1,5 +1,5 @@
 .rich-content {
-  color: var(--text, #263326);
+  color: rgb(var(--ink));
   font-size: 16px;
   line-height: 1.8;
   word-break: break-word;
@@ -32,7 +32,7 @@
 .rich-content h2,
 .rich-content h3,
 .rich-content h4 {
-  color: var(--heading, var(--text, #263326));
+  color: rgb(var(--ink));
   line-height: 1.25;
   font-weight: 700;
 }
@@ -64,22 +64,22 @@
 }
 
 .rich-content a {
-  color: var(--accent, #6ca85f);
+  color: rgb(var(--accent));
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .rich-content a:hover {
-  color: var(--accent-dark, #3f7a3d);
+  color: rgb(var(--primary-dark));
 }
 
 .rich-content blockquote {
   margin: 24px 0;
   padding: 16px 20px;
-  border-left: 4px solid var(--accent, #8bbf73);
+  border-left: 4px solid rgb(var(--accent));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--surface, #ffffff) 88%, var(--accent, #8bbf73));
+  background: color-mix(in srgb, rgb(var(--surface)) 88%, rgb(var(--accent)));
   font-style: italic;
 }
 

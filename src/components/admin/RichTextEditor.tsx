@@ -1,5 +1,7 @@
 'use client';
 
+import { RICH_TEXT_LIMIT } from "@/lib/form-validation";
+import { useRouter } from "next/router";
 import React, { useEffect } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -101,6 +103,7 @@ export default function RichTextEditor({
   placeholder = 'Write content...',
   minHeight = 220,
 }: RichTextEditorProps) {
+  const en = useRouter().locale === "en";
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -433,6 +436,9 @@ export default function RichTextEditor({
       </div>
 
       <EditorContent editor={editor} />
+      <div className={value.length > RICH_TEXT_LIMIT ? "text-xs text-rose-600" : "text-xs text-slate-500"}>
+        {value.length} / {RICH_TEXT_LIMIT} {en ? "including formatting" : "μαζί με τη μορφοποίηση"}
+      </div>
     </div>
   );
 }
